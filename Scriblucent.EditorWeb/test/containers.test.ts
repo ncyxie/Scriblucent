@@ -8,7 +8,7 @@ import { noteOptions } from '../src/options';
 import { compact } from '../src/compact';
 import { selectionFragment } from '../src/clipboard';
 import { applyBlockType, blockTypeOf } from '../src/styles';
-import { audioState, onNoteAction } from '../src/attachments';
+import { attachmentState, audioState, onNoteAction, targetAttachmentContext } from '../src/attachments';
 import { doc, makeEditor, p, press, t } from './helpers';
 
 const id = '753756a8-2196-4e4d-9b27-a1ccab333c14';
@@ -109,6 +109,29 @@ describe('structural blocks', () => {
     const e = makeEditor(doc(p())); const value = columns(); value.attrs.weights = weights;
     expect(() => validatedDocument(e.schema, doc(value))).toThrow();
   });
+  it('equalizes uneven column widths and deletes columns in one undo step', () => {
+    const e = makeEditor(doc(columns(), p(t('After'))));
+    const distribute = e.view.dom.querySelector<HTMLButtonElement>('[data-columns-action="equalize"]')!;
+    expect(distribute.disabled).toBe(false);
+    distribute.click();
+    expect(e.state.doc.firstChild!.attrs.weights).toBeNull();
+    expect(distribute.disabled).toBe(true);
+    e.commands.undo();
+    expect(e.state.doc.firstChild!.attrs.weights).toEqual([1, 2]);
+    e.view.dom.querySelector<HTMLButtonElement>('[data-columns-action="delete"]')!.click();
+    expect(e.state.doc.childCount).toBe(1);
+    expect(e.state.doc.firstChild!.textContent).toBe('After');
+    e.commands.undo();
+    expect(e.state.doc.firstChild!.type.name).toBe('columns');
+  });
+  it('deletes a toggle section with its content in one undo step', () => {
+    const e = makeEditor(doc(toggle(), p(t('Keep'))));
+    e.view.dom.querySelector<HTMLButtonElement>('[data-section-action="delete"]')!.click();
+    expect(e.state.doc.childCount).toBe(1);
+    expect(e.state.doc.firstChild!.textContent).toBe('Keep');
+    e.commands.undo();
+    expect(e.state.doc.firstChild!.type.name).toBe('toggle');
+  });
 });
 
 describe('precise links', () => {
@@ -194,5 +217,33 @@ describe('file and callout data', () => {
   });
   it('rejects CSS injection in custom tints', () => {
     const e = makeEditor(doc(p())); expect(() => validatedDocument(e.schema, doc({ type: 'callout', attrs: { tint: 'red);background:url(https://evil)' }, content: [p()] }))).toThrow();
+  });
+  it('deletes an attachment from its options menu and targets it for right-click', () => {
+    const e = makeEditor(doc(file)), tile = e.view.dom.querySelector<HTMLElement>('.note-attachment')!;
+    expect(targetAttachmentContext(e, tile)).toBe(true);
+    expect(attachmentState(e.state)).toMatchObject({ src: 'original.pdf', previewable: true, audio: false });
+    (tile.querySelector('.attachment-menu-trigger') as HTMLButtonElement).click();
+    const menu = e.view.dom.parentElement!.querySelector<HTMLElement>('.attachment-menu:not([hidden])')!;
+    (menu.querySelector('[data-label-key="delete"]') as HTMLButtonElement).click();
+    expect(e.state.doc.firstChild!.type.name).toBe('paragraph');
+    e.commands.undo();
+    expect(e.state.doc.firstChild!.type.name).toBe('attachment');
+  });
+  it('unwraps and deletes a callout from its icon menu, each as one undo step', () => {
+    const e = makeEditor(doc({ type: 'callout', attrs: { kind: 'tip', title: 'Heads up' }, content: [p(t('Body text'))] }, p(t('After'))));
+    const open = () => {
+      e.view.dom.querySelector<HTMLElement>('.note-callout-icon')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+      return e.view.dom.parentElement!.querySelector<HTMLElement>('.note-callout-menu')!;
+    };
+    open().querySelector<HTMLElement>('[data-callout-action="unwrap"]')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    expect(e.state.doc.firstChild!.type.name).toBe('paragraph');
+    expect(e.state.doc.firstChild!.textContent).toBe('Body text');
+    e.commands.undo();
+    expect(e.state.doc.firstChild!.type.name).toBe('callout');
+    open().querySelector<HTMLElement>('[data-callout-action="delete"]')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    expect(e.state.doc.childCount).toBe(1);
+    expect(e.state.doc.firstChild!.textContent).toBe('After');
+    e.commands.undo();
+    expect(e.state.doc.firstChild!.type.name).toBe('callout');
   });
 });

@@ -1660,4 +1660,11 @@
   <data name="QuizNotGraded" xml:space="preserve"><value>neįvertinta: {0}</value></data>
   <data name="PastStudy" xml:space="preserve"><value>Ankstesnis mokymasis</value></data>
   <data name="PastStudyMissed" xml:space="preserve"><value>nepavyko: {0}</value></data>
+  <data name="NoteDeleteSection" xml:space="preserve"><value>Ištrinti skiltį</value></data>
+  <data name="NoteDeleteColumns" xml:space="preserve"><value>Ištrinti stulpelius</value></data>
+  <data name="NoteRemoveCallout" xml:space="preserve"><value>Pašalinti išskirtą bloką</value></data>
+  <data name="NoteDeleteCallout" xml:space="preserve"><value>Ištrinti išskirtą bloką</value></data>
+  <data name="FormulaEdit" xml:space="preserve"><value>Redaguoti formulę</value></data>
+  <data name="FootnoteEditMenu" xml:space="preserve"><value>Redaguoti išnašą</value></data>
+  <data name="FootnoteDelete" xml:space="preserve"><value>Ištrinti išnašą</value></data>
 </root>

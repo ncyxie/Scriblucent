@@ -4,7 +4,7 @@ import { TextSelection, type Transaction } from '@tiptap/pm/state';
 import { FormattingStep } from './paragraphs';
 import { noteOptions } from './options';
 import { patchingBlockView } from './blockView';
-import { blockMenu } from './blockMenu';
+import { blockMenu, deleteBlockNode, menuSeparator } from './blockMenu';
 import { followToggleTitle } from './toggleLayout';
 import { createElement, ChevronRight } from 'lucide';
 import { resizedWidths } from './tables';
@@ -64,7 +64,14 @@ export const NoteToggle = Node.create({
       const pos = getPos(); if (pos === undefined || !view.editable) return;
       const title = view.state.schema.nodes[node.attrs.level ? 'heading' : 'paragraph'].create({ ...node.firstChild!.attrs, blockId: node.attrs.blockId, ...(node.attrs.level ? { level: node.attrs.level } : {}) }, node.firstChild!.content);
       unwrap(view, pos, node, Fragment.from(title).append(node.lastChild!.content));
-    }); actions.append(removeSection);
+    });
+    const deleteSection = button(label('deleteSection', 'Delete section'), () => {
+      deleteBlockNode(view, getPos(), node);
+      structuralLayout();
+    });
+    deleteSection.classList.add('menu-danger');
+    deleteSection.dataset.sectionAction = 'delete';
+    actions.append(removeSection, menuSeparator(), deleteSection);
     const select = document.createElement('select'); select.setAttribute('aria-label', label('sectionStyle', 'Section style'));
     for (let i = 0; i <= 6; i++) { const option = document.createElement('option'); option.value = String(i); option.textContent = i ? `${label('heading1', 'Heading 1').replace(/1$/, '')}${i}` : label('text', 'Text'); select.append(option); }
     select.addEventListener('change', () => { const pos = getPos(); if (pos !== undefined && view.editable) view.dispatch(view.state.tr.setNodeAttribute(pos, 'level', Number(select.value)).setMeta(FormattingStep, true)); });
@@ -83,7 +90,7 @@ export const NoteToggle = Node.create({
       if (changed) structuralLayout();
     }
     let previousKey = '';
-    const render = () => { dom.dataset.blockId = node.attrs.blockId ?? ''; dom.dataset.level = String(node.attrs.level); select.value = String(node.attrs.level); select.disabled = !view.editable; removeSection.textContent = label('unwrapSection', 'Remove section'); select.setAttribute('aria-label', label('sectionStyle', 'Section style')); Array.from(select.options).forEach((option, i) => { option.textContent = i ? label(`heading${i}`, `Heading ${i}`) : label('text', 'Text'); }); const key = foldKey(node.attrs.blockId); if (previousKey !== key) { previousKey = key; setClosed(folded(node.attrs.blockId), false); } };
+    const render = () => { dom.dataset.blockId = node.attrs.blockId ?? ''; dom.dataset.level = String(node.attrs.level); select.value = String(node.attrs.level); select.disabled = !view.editable; removeSection.disabled = !view.editable; deleteSection.disabled = !view.editable; removeSection.textContent = label('unwrapSection', 'Remove section'); deleteSection.textContent = label('deleteSection', 'Delete section'); select.setAttribute('aria-label', label('sectionStyle', 'Section style')); Array.from(select.options).forEach((option, i) => { option.textContent = i ? label(`heading${i}`, `Heading ${i}`) : label('text', 'Text'); }); const key = foldKey(node.attrs.blockId); if (previousKey !== key) { previousKey = key; setClosed(folded(node.attrs.blockId), false); } };
     dom.addEventListener('note-reveal', () => setClosed(false)); render();
     const optionsChanged = () => { render(); titleLayout.schedule(); };
     document.addEventListener('note-options', optionsChanged);
@@ -124,9 +131,16 @@ export const NoteColumns = Node.create({
       const replacement = node.type.create({ ...node.attrs, weights: weights ?? children.map(c => original[old.indexOf(c)] ?? 1) }, children);
       view.dispatch(view.state.tr.replaceWith(pos, pos + node.nodeSize, replacement).setMeta(FormattingStep, true)); structuralLayout();
     };
-    actions.append(button(label('addColumn', 'Add column'), () => { if (node.childCount < 6) change([...Array.from({ length: node.childCount }, (_, i) => node.child(i)), view.state.schema.nodes.column.createAndFill()!]); }),
-      button(label('flattenColumns', 'Stack content'), () => { const pos = getPos(); if (pos !== undefined) { let content = Fragment.empty; node.forEach(c => { content = content.append(c.content); }); unwrap(view, pos, node, content); } }),
-      button(label('fitColumns', 'Fit to editor'), () => { const pos = getPos(); if (pos !== undefined && view.editable) view.dispatch(view.state.tr.setNodeAttribute(pos, 'width', null).setMeta(FormattingStep, true)); }));
+    const addColumnBtn = button(label('addColumn', 'Add column'), () => { if (node.childCount < 6) change([...Array.from({ length: node.childCount }, (_, i) => node.child(i)), view.state.schema.nodes.column.createAndFill()!]); });
+    const stackBtn = button(label('flattenColumns', 'Stack content'), () => { const pos = getPos(); if (pos !== undefined) { let content = Fragment.empty; node.forEach(c => { content = content.append(c.content); }); unwrap(view, pos, node, content); } });
+    const fitBtn = button(label('fitColumns', 'Fit to editor'), () => { const pos = getPos(); if (pos !== undefined && view.editable) view.dispatch(view.state.tr.setNodeAttribute(pos, 'width', null).setMeta(FormattingStep, true)); });
+    const distributeBtn = button(label('equalizeColumns', 'Distribute columns evenly'), () => { const pos = getPos(); if (pos !== undefined && view.editable) { view.dispatch(view.state.tr.setNodeAttribute(pos, 'weights', null).setMeta(FormattingStep, true)); structuralLayout(); } });
+    distributeBtn.dataset.columnsAction = 'equalize';
+    const footerSep = menuSeparator();
+    const deleteColumnsBtn = button(label('deleteColumns', 'Delete columns'), () => { deleteBlockNode(view, getPos(), node); structuralLayout(); });
+    deleteColumnsBtn.classList.add('menu-danger');
+    deleteColumnsBtn.dataset.columnsAction = 'delete';
+    actions.append(addColumnBtn, stackBtn, fitBtn, distributeBtn, footerSep, deleteColumnsBtn);
     dom.append(actions, contentDOM);
     const menu = blockMenu(dom, actions, view, true);
     let handles: HTMLElement[] = [], cancelDrag: (() => void) | null = null;
@@ -138,12 +152,17 @@ export const NoteColumns = Node.create({
       contentDOM.style.gridTemplateColumns = weights.map((w: number) => `minmax(0,${w}fr)`).join(' ');
       if (node.attrs.width == null) dom.style.removeProperty('--columns-width'); else dom.style.setProperty('--columns-width', `${node.attrs.width}px`);
       dom.dataset.blockId = node.attrs.blockId ?? '';
-      actions.children[0].textContent = label('addColumn', 'Add column');
-      actions.children[1].textContent = label('flattenColumns', 'Stack content');
-      actions.children[2].textContent = label('fitColumns', 'Fit to editor');
-      (actions.children[0] as HTMLButtonElement).disabled = !view.editable || node.childCount >= 6;
-      (actions.children[1] as HTMLButtonElement).disabled = !view.editable;
-      (actions.children[2] as HTMLButtonElement).disabled = !view.editable || node.attrs.width == null;
+      addColumnBtn.textContent = label('addColumn', 'Add column');
+      stackBtn.textContent = label('flattenColumns', 'Stack content');
+      fitBtn.textContent = label('fitColumns', 'Fit to editor');
+      distributeBtn.textContent = label('equalizeColumns', 'Distribute columns evenly');
+      deleteColumnsBtn.textContent = label('deleteColumns', 'Delete columns');
+      const uneven = Array.isArray(node.attrs.weights) && node.attrs.weights.some((w: number) => Math.abs(w - node.attrs.weights[0]) > 0.01);
+      addColumnBtn.disabled = !view.editable || node.childCount >= 6;
+      stackBtn.disabled = !view.editable;
+      fitBtn.disabled = !view.editable || node.attrs.width == null;
+      distributeBtn.disabled = !view.editable || !uneven;
+      deleteColumnsBtn.disabled = !view.editable;
       const sum = weights.reduce((a: number, b: number) => a + b, 0); let total = 0;
       for (let i = 0; i < node.childCount; i++) {
         const index = i; const tools = document.createElement('div'); tools.className = 'column-tools'; tools.contentEditable = 'false';
@@ -153,7 +172,7 @@ export const NoteColumns = Node.create({
         left.disabled = !view.editable || index === 0; right.disabled = !view.editable || index === node.childCount - 1; remove.disabled = !view.editable;
         for (const [control, key, fallback] of [[left, 'moveColumnLeft', 'Move column left'], [right, 'moveColumnRight', 'Move column right'], [remove, 'removeColumn', 'Merge column into its neighbor']] as const) { control.title = label(key, fallback); control.setAttribute('aria-label', control.title); }
         tools.append(left, right, remove);
-        actions.append(tools); handles.push(tools);
+        actions.insertBefore(tools, footerSep); handles.push(tools);
         const edge = i === node.childCount - 1;
         const divider = document.createElement('button'); divider.type = 'button'; divider.className = `column-divider${edge ? ' column-edge' : ''}`; divider.contentEditable = 'false';
         divider.dataset.columnDivider = String(index);

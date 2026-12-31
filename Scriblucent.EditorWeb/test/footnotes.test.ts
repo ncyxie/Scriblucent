@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { fragmentFootnotes, fragmentSlice, insertPasted, selectionFragment } from '../src/clipboard';
 import { compact } from '../src/compact';
 import { validatedDocument } from '../src/documentValidation';
-import { freshFootnotes, insertFootnote, leaveFootnote } from '../src/footnotes';
+import { footnoteContext, freshFootnotes, insertFootnote, leaveFootnote, runFootnoteAction, targetFootnoteContext } from '../src/footnotes';
 import { clipboardText, countDocument } from '../src/text';
 import { doc, makeEditor, p, press, t } from './helpers';
 
@@ -134,6 +134,21 @@ describe('writing one', () => {
     caret(3);
     expect(press(editor, 'Delete')).toBe(true);
     expect(read()).toEqual(['a[1]', 'A']);
+  });
+
+  it('targets footnote references and bodies for context actions (edit, back, delete)', () => {
+    open(two());
+    const refEl = editor.view.dom.querySelector<HTMLElement>('.footnote-ref')!;
+    expect(targetFootnoteContext(editor, refEl)).toEqual({ id: id(1), location: 'ref' });
+    expect(footnoteContext(editor.state)).toEqual({ id: id(1), location: 'ref' });
+    expect(runFootnoteAction(editor, 'edit', id(1))).toBe(true);
+    expect(footnoteContext(editor.state)).toEqual({ id: id(1), location: 'body' });
+    expect(runFootnoteAction(editor, 'back', id(1))).toBe(true);
+    expect(footnoteContext(editor.state)).toBeNull();
+    expect(runFootnoteAction(editor, 'delete', id(1))).toBe(true);
+    expect(read()).toEqual(['One and two[1].|Last line', 'Second words']);
+    editor.commands.undo();
+    expect(read()).toEqual(['One[1] and two[2].|Last line', 'First words', 'Second words']);
   });
 });
 

@@ -64,6 +64,58 @@ public partial class NoteEditorWindow
         return menu;
     }
 
+    private bool AddWebAttachmentMenu(ContextMenu menu, JsonObject info)
+    {
+        if (info["attachment"] is not JsonObject attachment) return false;
+        var src = ScribDoc.Text(attachment["src"]) ?? string.Empty;
+        var name = ScribDoc.Text(attachment["name"]) ?? string.Empty;
+        var mime = ScribDoc.Text(attachment["mime"]) ?? string.Empty;
+        void AddItem(string key, string gesture, Action action)
+        {
+            var item = new MenuItem { Header = LocalizationService.GetString(key), InputGestureText = gesture };
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+        }
+        void FileAction(string action) => _ = HandleNoteActionAsync(new JsonObject { ["action"] = action, ["src"] = src, ["name"] = name, ["mime"] = mime });
+        if (ScribDoc.Flag(attachment["audio"]) == true)
+        {
+            AddItem(ScribDoc.Flag(attachment["playing"]) == true ? "NotePause" : "NotePlay", string.Empty, () => FileAction("audioPlay"));
+            AddItem("NoteRestart", string.Empty, () => FileAction("audioRestart"));
+        }
+        else if (ScribDoc.Flag(attachment["previewable"]) == true)
+        {
+            AddItem("NotePreview", string.Empty, () => FileAction("previewFile"));
+        }
+        AddItem("NoteSaveCopy", string.Empty, () => FileAction("saveFile"));
+        AddItem("NoteOpenExternal", string.Empty, () => FileAction("openFile"));
+        menu.Items.Add(new Separator());
+        AddItem("Cut", "Ctrl+X", () => _ = CopyFromWebEditorAsync(cut: true));
+        AddItem("Copy", "Ctrl+C", () => _ = CopyFromWebEditorAsync(cut: false));
+        AddItem("Delete", "Del", () => SendWebEditorCommand(EditorCommand.DeleteSelection));
+        return true;
+    }
+
+    private bool AddWebEmbedMenu(ContextMenu menu, JsonObject info)
+    {
+        if (info["embed"] is not JsonObject embed) return false;
+        void AddItem(string key, string gesture, Action action)
+        {
+            var item = new MenuItem { Header = LocalizationService.GetString(key), InputGestureText = gesture };
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+        }
+        if (ScribDoc.Flag(embed["missing"]) != true && Guid.TryParse(ScribDoc.Text(embed["note"]), out var noteId))
+        {
+            var part = (JsonObject)embed.DeepClone();
+            AddItem("EmbedOpen", string.Empty, () => EmbeddedNotes.Source?.Open(noteId, part));
+            menu.Items.Add(new Separator());
+        }
+        AddItem("Cut", "Ctrl+X", () => _ = CopyFromWebEditorAsync(cut: true));
+        AddItem("Copy", "Ctrl+C", () => _ = CopyFromWebEditorAsync(cut: false));
+        AddItem("Delete", "Del", () => SendWebEditorCommand(EditorCommand.DeleteSelection));
+        return true;
+    }
+
     private async void OnWebFilesDropped(string[] files, int? at)
     {
         var surface = _webEditor; var generation = surface?.DocumentGeneration;

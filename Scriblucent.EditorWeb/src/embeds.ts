@@ -4,7 +4,7 @@ import { EditorState, NodeSelection, Plugin, TextSelection } from '@tiptap/pm/st
 import type { EditorView, NodeView } from '@tiptap/pm/view';
 import { createElement, ExternalLink, FileText } from 'lucide';
 import { noteAction } from './attachments';
-import { blockMenu } from './blockMenu';
+import { blockMenu, deleteBlockNode, menuSeparator } from './blockMenu';
 import { createBlockDragHandle, createDragCard, startBlockDrag } from './dropLine';
 import { validatedDocument } from './documentValidation';
 import { refreshImageWrap } from './imageWrap';
@@ -35,8 +35,33 @@ const keyOf = (node: PMNode) => JSON.stringify([node.attrs.note, ...PartNames.ma
 
 const known = new Map<string, Shown>();
 const views = new Set<EmbedView>();
+const embedPositions = new WeakMap<HTMLElement, () => number | undefined>();
 let send: (message: PageMessage) => void = () => {};
 export const onEmbeds = (handler: typeof send) => { send = handler; };
+
+/** Selects the embedded note under a right-click so the native context menu acts on it. */
+export function targetEmbedContext(editor: Editor, target: EventTarget | null): boolean {
+  const dom = target instanceof Element && !target.closest('.structural-menu') ? target.closest<HTMLElement>('.note-embed:not(.name-only)') : null;
+  if (!dom || !editor.view.dom.contains(dom)) return false;
+  const pos = embedPositions.get(dom)?.();
+  if (pos === undefined || editor.state.doc.nodeAt(pos)?.type.name !== 'noteEmbed') return false;
+  editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+  return true;
+}
+
+/** The selected embedded note, for the native right-click menu. */
+export function embedState(state: EditorState) {
+  const { selection } = state;
+  if (!(selection instanceof NodeSelection) || selection.node.type.name !== 'noteEmbed') return null;
+  const { node } = selection;
+  const shown = known.get(keyOf(node));
+  return {
+    note: String(node.attrs.note ?? ''),
+    title: String(shown?.title || node.attrs.title || ''),
+    missing: shown?.why === 'missing',
+    ...Object.fromEntries(PartNames.map(name => [name, node.attrs[name]])),
+  };
+}
 
 let asking = false, asked = '';
 /** Tells the app which notes are shown, when that changed. */
@@ -107,6 +132,7 @@ class EmbedView implements NodeView {
     const { dom, head, page, frame, note, rest, open } = this;
     dom.className = `note-embed${inside ? '' : ' name-only'}`;
     dom.contentEditable = 'false';
+    if (inside) embedPositions.set(dom, getPos);
     head.className = 'embed-head';
     const dragHandle = inside ? createBlockDragHandle() : null;
     const icon = createElement(FileText);
@@ -193,8 +219,8 @@ class EmbedView implements NodeView {
     if (shown && shown.have !== this.drawn) {
       this.drawn = shown.have;
       this.draw(shown.content);
-      this.listParts(shown.headings ?? []);
     }
+    this.listParts(shown?.headings ?? [], shown?.why === 'missing');
   };
 
   redraw() { this.drawn = ''; this.render(); }
@@ -221,7 +247,8 @@ class EmbedView implements NodeView {
     });
   }
 
-  private listParts(headings: Heading[]) {
+  private listParts(headings: Heading[], missing = false) {
+    if (!this.menu) return;
     const { parts, node } = this;
     const row = (text: string, part: Part, level: number) => {
       const button = document.createElement('button');
@@ -239,10 +266,31 @@ class EmbedView implements NodeView {
       parts.append(button);
     };
     parts.replaceChildren();
-    const top = Math.min(...headings.map(heading => heading.level));
-    row(label('embedWhole', 'The whole note'), Whole, 0);
-    for (const { level, ...part } of headings) row(part.heading!, part.block ? { ...Whole, block: part.block } : part, level - top);
-    this.menu!.trigger.hidden = !headings.length && !node.attrs.block && !node.attrs.heading;
+    const hasParts = headings.length > 0 || !!node.attrs.block || !!node.attrs.heading;
+    if (hasParts) {
+      const top = headings.length ? Math.min(...headings.map(heading => heading.level)) : 1;
+      row(label('embedWhole', 'The whole note'), Whole, 0);
+      for (const { level, ...part } of headings) row(part.heading!, part.block ? { ...Whole, block: part.block } : part, level - top);
+      parts.append(menuSeparator());
+    }
+    if (!missing) {
+      const openRow = document.createElement('button');
+      openRow.type = 'button';
+      openRow.className = 'slash-item';
+      openRow.dataset.embedAction = 'open';
+      openRow.textContent = label('embedOpen', 'Open the note');
+      openRow.addEventListener('click', () => this.openNote());
+      parts.append(openRow);
+    }
+    const delRow = document.createElement('button');
+    delRow.type = 'button';
+    delRow.className = 'slash-item menu-danger';
+    delRow.dataset.embedAction = 'delete';
+    delRow.textContent = label('delete', 'Delete');
+    delRow.disabled = !this.view.editable;
+    delRow.addEventListener('click', () => deleteBlockNode(this.view, this.getPos(), this.node));
+    parts.append(delRow);
+    this.menu.trigger.hidden = !this.view.editable;
   }
 
   private openNote() {
@@ -262,6 +310,7 @@ class EmbedView implements NodeView {
   stopEvent(event: Event) { return !!(event.composedPath()[0] as Element | undefined)?.closest?.('button, a, .structural-menu'); }
   ignoreMutation() { return true; }
   destroy() {
+    embedPositions.delete(this.dom);
     this.cancelDrag?.();
     document.removeEventListener('note-options', this.render);
     this.size?.disconnect();

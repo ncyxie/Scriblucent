@@ -82,6 +82,7 @@ internal static class EditorCommand
     internal const string SelectAll = "selectAll";
     internal const string FieldSelectAll = "fieldSelectAll";
     internal const string FieldPaste = "fieldPaste";
+    internal const string DeleteSelection = "deleteSelection";
     internal const string FontFamily = "fontFamily";
     internal const string FontSize = "fontSize";
     internal const string Color = "color";
@@ -101,6 +102,8 @@ internal static class EditorCommand
     internal const string SetListStart = "setListStart";
     internal const string ToggleCheckbox = "toggleCheckbox";
     internal const string SwitchFormula = "switchFormula";
+    internal const string EditFormula = "editFormula";
+    internal const string FootnoteAction = "footnoteAction";
     internal const string FindClear = "findClear";
     internal const string ReplaceRange = "replaceRange";
     internal const string SetLink = "setLink";

@@ -121,8 +121,8 @@ export const MathBlock = Node.create({
   },
 });
 
-/** Enter on a selected formula opens it for editing. */
-function editSelected(editor: Editor): boolean {
+/** Enter on a selected formula (or Edit from its context menu) opens it for editing. */
+export function editSelected(editor: Editor): boolean {
   const selection = editor.state.selection;
   if (!(selection instanceof NodeSelection) || !['mathInline', 'mathBlock'].includes(selection.node.type.name)) return false;
   const view = MathView.at(editor.view, selection.from);

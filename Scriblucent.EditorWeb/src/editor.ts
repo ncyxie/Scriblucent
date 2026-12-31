@@ -1,6 +1,6 @@
 import { Editor, type JSONContent } from '@tiptap/core';
 import { Slice, type Node as PMNode } from '@tiptap/pm/model';
-import { EditorState, Selection, TextSelection, type SelectionBookmark } from '@tiptap/pm/state';
+import { EditorState, NodeSelection, Selection, TextSelection, type SelectionBookmark } from '@tiptap/pm/state';
 import { compact } from './compact';
 import { validatedDocument } from './documentValidation';
 import { NoteRuleSettings, noteExtensions } from './extensions';
@@ -28,7 +28,7 @@ import { ImageSlot, clipboardText, countDocument } from './text';
 import { refreshTables, tableResizeCursor, clearCellSelection, pasteGrid, tableClipboard, tableCommand, targetTableContext, toggleTableBold } from './tables';
 import { prepareOutput, type OutputPage } from './output';
 import { drawSvg } from './svg';
-import { freshFootnotes, insertFootnote, leaveFootnote } from './footnotes';
+import { footnoteContext, freshFootnotes, insertFootnote, leaveFootnote, runFootnoteAction, targetFootnoteContext } from './footnotes';
 import { selectionFragment, fragmentFootnotes, fragmentSlice, insertPasted, pastedBlocks } from './clipboard';
 import { readClipboard, textTableBlocks } from './textTables';
 import { growDocument, loadDocument } from './documentLoad';
@@ -39,10 +39,11 @@ import { isCommand, isPictureAction, isTableAction, type Command, type HostMessa
 import { blockLink, goToBlock, goToHeading, freshBlockSlice } from './anchors';
 import { insertContainer } from './containers';
 import { wrapInCallout } from './callout';
-import { formulaState, insertFormula, refreshFormulas, switchFormula, targetFormulaContext } from './math';
-import { onNoteAction, audioState, insertAttachment } from './attachments';
+import { editSelected, formulaState, insertFormula, refreshFormulas, switchFormula, targetFormulaContext } from './math';
+import { attachmentState, onNoteAction, audioState, insertAttachment, targetAttachmentContext } from './attachments';
+import { deleteBlockNode } from './blockMenu';
 import { inHostOrder } from './hostMessages';
-import { insertEmbed, onEmbeds, showEmbeds } from './embeds';
+import { embedState, insertEmbed, onEmbeds, showEmbeds, targetEmbedContext } from './embeds';
 
 // Messages from the host (Scriblucent/Controls/WebEditorSurface.cs); protocol.ts lists their names.
 type HostMessage =
@@ -385,6 +386,14 @@ function runCommand(name: Command, args: Record<string, unknown>) {
     case 'selectAll': editor.chain().focus().selectAll().run(); break;
     case 'fieldSelectAll': if (isField(document.activeElement)) document.activeElement.select(); break;
     case 'fieldPaste': if (isField(document.activeElement)) pasteIntoField(document.activeElement, String(args.text ?? '')); break;
+    case 'deleteSelection':
+      if (!clearCellSelection(editor)) {
+        const sel = editor.state.selection;
+        if (sel instanceof NodeSelection && ['attachment', 'noteEmbed', 'mathBlock', 'horizontalRule'].includes(sel.node.type.name))
+          deleteBlockNode(editor.view, sel.from, sel.node);
+        else editor.chain().focus().deleteSelection().run();
+      }
+      break;
     case 'fontFamily': value ? setNoteFont(editor, { fontFamily: value }) : formatting().unsetFontFamily().run(); break;
     case 'fontSize': value ? setFontSize(editor, Number(value)) : formatting().unsetFontSize().run(); break;
     case 'color': value ? formatting().setColor(value).run() : formatting().unsetColor().run(); break;
@@ -407,6 +416,8 @@ function runCommand(name: Command, args: Record<string, unknown>) {
     case 'continueNumbering': runListEdit(editor, tr => setNumbering(tr, null)); editor.commands.focus(); break;
     case 'setListStart': runListEdit(editor, tr => setNumbering(tr, Math.max(1, Math.floor(Number(args.value) || 1)))); editor.commands.focus(); break;
     case 'switchFormula': { const tr = editor.state.tr; if (switchFormula(tr)) editor.view.dispatch(tr.setMeta(FormattingStep, true).scrollIntoView()); editor.commands.focus(undefined, { scrollIntoView: false }); break; }
+    case 'editFormula': editSelected(editor); break;
+    case 'footnoteAction': runFootnoteAction(editor, String(args.action ?? ''), String(args.id ?? '')); break;
     case 'toggleCheckbox': runListEdit(editor, tr => toggleCheckbox(tr)); editor.commands.focus(); break;
     case 'findClear': clearFind(); break;
     case 'replaceRange': {
@@ -480,14 +491,28 @@ function fieldMenuAt(x: number, y: number, { value, selectionStart, selectionEnd
   post({ type: 'contextmenu', x, y, field: { chosen: value.slice(selectionStart!, selectionEnd!), empty: !value } });
 }
 
-function contextMenuAt(x: number, y: number, pos?: number) {
+function targetDividerContext(editor: Editor, target: EventTarget | null): boolean {
+  if (!(target instanceof Element) || !target.matches('hr') || !editor.view.dom.contains(target)) return false;
+  let pos = editor.view.posAtDOM(target, 0);
+  if (editor.state.doc.nodeAt(pos)?.type.name !== 'horizontalRule' && pos > 0 && editor.state.doc.nodeAt(pos - 1)?.type.name === 'horizontalRule') pos -= 1;
+  if (editor.state.doc.nodeAt(pos)?.type.name !== 'horizontalRule') return false;
+  editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+  return true;
+}
+
+function contextMenuAt(x: number, y: number, pos?: number, footnoteOverride?: { id: string; location: 'ref' | 'body'; onNumber?: boolean } | null) {
   const at = pos ?? editor.view.posAtCoords({ left: x, top: y })?.pos;
   const image = imageState(editor);
+  const attachment = attachmentState(editor.state);
+  const embed = embedState(editor.state);
   const formula = formulaState(editor.state);
-  if (at !== undefined && !image && !formula) targetTableContext(editor, at);
+  const footnote = footnoteOverride ?? footnoteContext(editor.state);
+  const divider = editor.state.selection instanceof NodeSelection && editor.state.selection.node.type.name === 'horizontalRule';
+  const atomBlock = !!(image || attachment || embed || formula || divider || footnote?.location === 'ref' || footnote?.onNumber);
+  if (at !== undefined && !atomBlock) targetTableContext(editor, at);
   const state = toolbarState(editor);
-  const spelling = at === undefined || image || formula ? {} : spellingAt(editor, at);
-  post({ type: 'contextmenu', x, y, image: state.image, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, table: state.table, list: state.list, formula,
+  const spelling = at === undefined || atomBlock ? {} : spellingAt(editor, at);
+  post({ type: 'contextmenu', x, y, image: state.image, attachment, embed, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, table: state.table, list: state.list, formula, footnote,
     place: noteOptions.readOnly && at !== undefined ? placeAt(editor.state.doc, at, editor.state.selection) : undefined, ...spelling });
 }
 
@@ -777,12 +802,16 @@ window.addEventListener('contextmenu', event => {
   event.preventDefault();
   if (isField(event.target) && event.target.selectionStart !== null) { fieldMenuAt(event.clientX, event.clientY, event.target); return; }
   const onImage = !!targetImageContext(editor, event.target);
-  const onFormula = targetFormulaContext(editor, event.target);
-  if (!onImage && !onFormula && formulaState(editor.state)) {
+  const onAttachment = !onImage && targetAttachmentContext(editor, event.target);
+  const onEmbed = !onImage && !onAttachment && targetEmbedContext(editor, event.target);
+  const onFormula = !onImage && !onAttachment && !onEmbed && targetFormulaContext(editor, event.target);
+  const onDivider = !onImage && !onAttachment && !onEmbed && !onFormula && targetDividerContext(editor, event.target);
+  const onFootnote = !onImage && !onAttachment && !onEmbed && !onFormula && !onDivider ? targetFootnoteContext(editor, event.target) : null;
+  if (!onImage && !onAttachment && !onEmbed && !onFormula && !onDivider && onFootnote?.location !== 'ref' && editor.state.selection instanceof NodeSelection) {
     const at = editor.view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
     if (at !== undefined) editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(at))));
   }
-  contextMenuAt(event.clientX, event.clientY);
+  contextMenuAt(event.clientX, event.clientY, undefined, onFootnote);
 });
 
 // Ctrl+click opens a link; a plain click only places the caret, as before. A note shown to be read has none.

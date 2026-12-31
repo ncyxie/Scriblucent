@@ -1,6 +1,41 @@
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { noteOptions } from './options';
 import { placeMenu } from './menuPlacement';
+import { FormattingStep } from './paragraphs';
+
+/** Menu separator matching native WPF MenuItem.SeparatorStyleKey. */
+export function menuSeparator(): HTMLDivElement {
+  const sep = document.createElement('div');
+  sep.className = 'menu-separator';
+  sep.setAttribute('role', 'separator');
+  return sep;
+}
+
+/** Deletes a block node as one undoable step, keeping an empty paragraph if it was the only child. */
+export function deleteBlockNode(view: EditorView, pos: number | undefined, node: PMNode): boolean {
+  if (pos === undefined || !view.editable) return false;
+  const { state } = view;
+  const current = state.doc.nodeAt(pos);
+  if (!current || current.type !== node.type) return false;
+  const $pos = state.doc.resolve(pos);
+  const tr = state.tr;
+  const to = pos + current.nodeSize;
+  const soleBlock = $pos.parent.childCount === 1
+    || ($pos.depth === 0 && pos === 0 && to === state.doc.content.size)
+    || ($pos.depth === 0 && state.doc.childCount === 2 && state.doc.lastChild?.type.name === 'footnotes' && pos === 0);
+  if (soleBlock && state.schema.nodes.paragraph) {
+    tr.replaceWith(pos, to, state.schema.nodes.paragraph.create({ lineHeight: noteOptions.lineSpacingMultiplier }));
+    tr.setSelection(TextSelection.near(tr.doc.resolve(pos + 1)));
+  } else {
+    tr.delete(pos, to);
+    tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(pos, tr.doc.content.size))));
+  }
+  view.dispatch(tr.setMeta(FormattingStep, true).scrollIntoView());
+  view.focus();
+  return true;
+}
 
 /** Structural controls share one quiet gutter button and the editor's existing menu surface. */
 export function blockMenu(root: HTMLElement, menu: HTMLElement, view: EditorView, columns = false) {

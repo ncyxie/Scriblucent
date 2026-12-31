@@ -801,12 +801,15 @@ public partial class NoteEditorWindow
             Item("Copy", "Ctrl+C", chosen.Length > 0, () => Copy());
             Item("Paste", "Ctrl+V", TryGetClipboard()?.GetDataPresent(DataFormats.UnicodeText) == true,
                 () => { if (TryGetClipboard()?.GetData(DataFormats.UnicodeText) is string text) Put(text); });
+            Item("Delete", "Del", chosen.Length > 0, () => Put(string.Empty));
             menu.Items.Add(new Separator());
             Item("SelectAll", "Ctrl+A", ScribDoc.Flag(field["empty"]) != true, () => SendWebEditorCommand(EditorCommand.FieldSelectAll));
         }
-        else if (!AddWebPictureMenu(menu, info))
+        else if (!AddWebPictureMenu(menu, info) && !AddWebAttachmentMenu(menu, info) && !AddWebEmbedMenu(menu, info))
         {
-            if (info["formula"] is null && info["misspelled"] is JsonObject misspelled && ScribDoc.Text(misspelled["word"]) is { Length: > 0 } misspelledWord)
+            var footnote = info["footnote"] as JsonObject;
+            var onFootnoteRef = ScribDoc.Text(footnote?["location"]) == "ref";
+            if (info["formula"] is null && !onFootnoteRef && info["misspelled"] is JsonObject misspelled && ScribDoc.Text(misspelled["word"]) is { Length: > 0 } misspelledWord)
             {
                 var suggestions = SpellCheckService.GetSuggestions(misspelledWord, _spellDictionaries);
                 if (suggestions.Count == 0)
@@ -842,8 +845,17 @@ public partial class NoteEditorWindow
 
                 if (info["formula"] is JsonObject formula)
                 {
+                    Item("FormulaEdit", string.Empty, true, () => SendWebEditorCommand(EditorCommand.EditFormula));
                     Item(ScribDoc.Flag(formula["block"]) == true ? "FormulaToInline" : "FormulaToDisplay", string.Empty, ScribDoc.Flag(formula["canChange"]) == true,
                         () => SendWebEditorCommand(EditorCommand.SwitchFormula));
+                    menu.Items.Add(new Separator());
+                }
+                if (footnote is not null && ScribDoc.Text(footnote["id"]) is { Length: > 0 } footnoteId)
+                {
+                    Item(onFootnoteRef ? "FootnoteEditMenu" : "FootnoteBack", string.Empty, true,
+                        () => SendWebEditorCommand(EditorCommand.FootnoteAction, new JsonObject { ["action"] = onFootnoteRef ? "edit" : "back", ["id"] = footnoteId }));
+                    Item("FootnoteDelete", string.Empty, true,
+                        () => SendWebEditorCommand(EditorCommand.FootnoteAction, new JsonObject { ["action"] = "delete", ["id"] = footnoteId }));
                     menu.Items.Add(new Separator());
                 }
                 if (info["table"] is JsonObject table) AddWebTableMenu(menu, table);
@@ -863,6 +875,7 @@ public partial class NoteEditorWindow
                     Item("PasteAsPhoto", string.Empty, true, () => PasteIntoWebEditor(null));
                 if (clipboard is not null && NoteTableData.TryReadGrid(clipboard, out _))
                     Item("TablePasteAsTable", string.Empty, true, PasteWebTable);
+                Item("Delete", "Del", !empty, () => SendWebEditorCommand(EditorCommand.DeleteSelection));
                 menu.Items.Add(new Separator());
                 Item("SelectAll", "Ctrl+A", true, () => SendWebEditorCommand(EditorCommand.SelectAll));
                 menu.Items.Add(new Separator());

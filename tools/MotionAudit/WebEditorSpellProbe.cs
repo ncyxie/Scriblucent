@@ -181,19 +181,97 @@ internal static partial class Program
             }
             var inlineFormulaMenu = RightClickElement(".note-math-inline");
             var inlineHeaders = inlineFormulaMenu.Items.OfType<MenuItem>().Select(item => item.Header as string).ToArray();
-            Require(inlineHeaders.Contains(LocalizationService.GetString("FormulaToDisplay")) && !inlineHeaders.Contains(LocalizationService.GetString("SpellCheckIgnore")),
+            Require(inlineHeaders.Contains(LocalizationService.GetString("FormulaEdit"))
+                && inlineHeaders.Contains(LocalizationService.GetString("FormulaToDisplay"))
+                && inlineHeaders.Contains(LocalizationService.GetString("Delete"))
+                && !inlineHeaders.Contains(LocalizationService.GetString("SpellCheckIgnore")),
                 $"Inline formula between misspelled words opened wrong menu: {string.Join(" | ", inlineHeaders)}");
-            inlineFormulaMenu.IsOpen = false; Pump(200);
+            Choose(inlineFormulaMenu, LocalizationService.GetString("FormulaEdit"));
+            Require(Js("!!document.activeElement?.matches('.note-math-source')") == "true", "Edit formula from context menu did not open and focus the formula editor.");
+            Js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))"); Pump(150);
             var blockFormulaMenu = RightClickElement(".note-math-block");
             var blockHeaders = blockFormulaMenu.Items.OfType<MenuItem>().Select(item => item.Header as string).ToArray();
-            Require(blockHeaders.Contains(LocalizationService.GetString("FormulaToInline")) && !blockHeaders.Contains(LocalizationService.GetString("SpellCheckIgnore")),
+            Require(blockHeaders.Contains(LocalizationService.GetString("FormulaEdit"))
+                && blockHeaders.Contains(LocalizationService.GetString("FormulaToInline"))
+                && blockHeaders.Contains(LocalizationService.GetString("Delete"))
+                && !blockHeaders.Contains(LocalizationService.GetString("SpellCheckIgnore")),
                 $"Display formula between misspelled lines opened wrong menu: {string.Join(" | ", blockHeaders)}");
-            blockFormulaMenu.IsOpen = false; Pump(200);
+            Choose(blockFormulaMenu, LocalizationService.GetString("Delete"));
+            Require(Js("document.querySelectorAll('.note-math-block').length") == "0", "Delete from display formula context menu did not delete the formula.");
             var adjacentWordMenu = RightClick("wrod");
             Require(adjacentWordMenu.Items.OfType<MenuItem>().First().Header as string == "word",
                 "Right-clicking a misspelled word after selecting a formula did not open the spelling menu.");
             adjacentWordMenu.IsOpen = false; Pump(200);
-            pass("formulas between misspelled words open the formula menu, and adjacent misspelled words still open the spelling menu");
+            pass("formulas between misspelled words open the formula menu (Edit, Switch, Delete), and adjacent misspelled words still open the spelling menu");
+
+            // Right-click menus on attachments, embeds, dividers, footnotes, and text selections expose and execute Delete & context actions.
+            Js("""
+                (() => {
+                  const e = scriblucent.editor();
+                  e.commands.setContent({ type: 'doc', content: [
+                    { type: 'paragraph', content: [{ type: 'text', text: 'note text' }, { type: 'footnoteRef', attrs: { id: '00000000-0000-4000-8000-000000000001' } }, { type: 'text', text: ' word' }] },
+                    { type: 'horizontalRule' },
+                    { type: 'attachment', attrs: { mediaId: '753756a8-2196-4e4d-9b27-a1ccab333c14', src: 'sample.pdf', name: 'Report.pdf', size: 512, mime: 'application/pdf' } },
+                    { type: 'noteEmbed', attrs: { note: '00000000-0000-4000-8000-0000000000aa', title: 'Linked note' } },
+                    { type: 'footnotes', content: [{ type: 'footnote', attrs: { id: '00000000-0000-4000-8000-000000000001' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'correct text' }] }] }] }
+                  ] });
+                })()
+                """);
+            Pump(300);
+            var attachmentMenu = RightClickElement(".note-attachment");
+            var attachmentHeaders = attachmentMenu.Items.OfType<MenuItem>().Select(item => item.Header as string).ToArray();
+            Require(attachmentHeaders.Contains(LocalizationService.GetString("NotePreview"))
+                && attachmentHeaders.Contains(LocalizationService.GetString("NoteSaveCopy"))
+                && attachmentHeaders.Contains(LocalizationService.GetString("NoteOpenExternal"))
+                && attachmentHeaders.Contains(LocalizationService.GetString("Delete")),
+                $"Attachment right-click menu missing actions: {string.Join(" | ", attachmentHeaders)}");
+            Choose(attachmentMenu, LocalizationService.GetString("Delete"));
+            Require(Js("document.querySelectorAll('.note-attachment').length") == "0", "Delete from attachment context menu did not delete the attachment.");
+
+            var embedMenu = RightClickElement(".note-embed");
+            var embedHeaders = embedMenu.Items.OfType<MenuItem>().Select(item => item.Header as string).ToArray();
+            Require(embedHeaders.Contains(LocalizationService.GetString("Delete")),
+                $"Embed right-click menu missing Delete: {string.Join(" | ", embedHeaders)}");
+            Choose(embedMenu, LocalizationService.GetString("Delete"));
+            Require(Js("document.querySelectorAll('.note-embed').length") == "0", "Delete from embed context menu did not delete the embed.");
+
+            var hrMenu = RightClickElement(".note-surface hr");
+            var hrDel = hrMenu.Items.OfType<MenuItem>().FirstOrDefault(i => (string)i.Header == LocalizationService.GetString("Delete"));
+            Require(hrDel is { IsEnabled: true }, "Horizontal rule right-click menu did not enable Delete.");
+            Choose(hrMenu, LocalizationService.GetString("Delete"));
+            Require(Js("document.querySelectorAll('.note-surface hr').length") == "0", "Delete from divider context menu did not delete the divider.");
+
+            var fnRefMenu = RightClickElement(".footnote-ref");
+            var fnRefHeaders = fnRefMenu.Items.OfType<MenuItem>().Select(item => item.Header as string).ToArray();
+            Require(fnRefHeaders.Contains(LocalizationService.GetString("FootnoteEditMenu"))
+                && fnRefHeaders.Contains(LocalizationService.GetString("FootnoteDelete")),
+                $"Footnote reference context menu missing actions: {string.Join(" | ", fnRefHeaders)}");
+            Choose(fnRefMenu, LocalizationService.GetString("FootnoteEditMenu"));
+            Require(Js("scriblucent.editor().state.selection.$from.parent.textContent") == "\"correct text\"",
+                "Edit footnote from reference context menu did not jump to the footnote body.");
+
+            var fnBodyMenu = RightClickElement(".note-footnote p");
+            var fnBodyHeaders = fnBodyMenu.Items.OfType<MenuItem>().Select(item => item.Header as string).ToArray();
+            Require(fnBodyHeaders.Contains(LocalizationService.GetString("FootnoteBack"))
+                && fnBodyHeaders.Contains(LocalizationService.GetString("FootnoteDelete")),
+                $"Footnote body context menu missing actions: {string.Join(" | ", fnBodyHeaders)}");
+            Choose(fnBodyMenu, LocalizationService.GetString("FootnoteBack"));
+            Require(Js("scriblucent.editor().state.selection.$from.parent.textContent").Contains("note text", StringComparison.Ordinal),
+                "Back to text from footnote body context menu did not return to the main paragraph.");
+
+            var fnDeleteMenu = RightClickElement(".footnote-number");
+            Choose(fnDeleteMenu, LocalizationService.GetString("FootnoteDelete"));
+            Require(Js("document.querySelectorAll('.footnote-ref, .note-footnote').length") == "0",
+                "Delete footnote from footnote number context menu did not remove the footnote.");
+
+            Js("scriblucent.editor().commands.setTextSelection({ from: 1, to: 5 })"); Pump(100);
+            var selectionMenu = RightClick("note");
+            var delSelection = selectionMenu.Items.OfType<MenuItem>().FirstOrDefault(i => (string)i.Header == LocalizationService.GetString("Delete"));
+            Require(delSelection is { IsEnabled: true }, "Text selection context menu did not enable Delete.");
+            Choose(selectionMenu, LocalizationService.GetString("Delete"));
+            Require(!Js("scriblucent.editor().state.doc.textContent").Contains("note", StringComparison.Ordinal),
+                "Delete from text selection context menu did not delete the selected text.");
+            pass("right-click menus on attachments, embeds, dividers, footnotes, and text selections expose and execute Delete and block actions");
 
             settings.EnableSpellCheck = false;
             editor.ApplySpellCheckPreference(false);

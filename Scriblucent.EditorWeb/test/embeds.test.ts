@@ -5,7 +5,7 @@ import { goToHeading } from '../src/anchors';
 import { selectionFragment, fragmentSlice } from '../src/clipboard';
 import { compact } from '../src/compact';
 import { validatedDocument } from '../src/documentValidation';
-import { insertEmbed, onEmbeds, showEmbeds, shownExtensions } from '../src/embeds';
+import { embedState, insertEmbed, onEmbeds, showEmbeds, shownExtensions, targetEmbedContext } from '../src/embeds';
 import { noteExtensions } from '../src/extensions';
 import { onNoteAction } from '../src/attachments';
 import { clipboardText, countDocument } from '../src/text';
@@ -81,7 +81,7 @@ describe('a note shown inside another', () => {
     show(asked[0][0].key, [p(t('All'))], { headings: [{ level: 1, heading: 'Water', nth: 0, of: 2, block: null }, { level: 2, heading: 'Salt', nth: 1, of: 2, block: null }] });
     box().querySelector<HTMLElement>('.structural-menu-trigger')!.click();
     const rows = [...document.querySelectorAll<HTMLElement>('.embed-parts button')];
-    expect(rows.map(row => row.textContent)).toEqual(['The whole note', 'Water', 'Salt']);
+    expect(rows.map(row => row.textContent)).toEqual(['The whole note', 'Water', 'Salt', 'Open the note', 'Delete']);
     expect(rows[0].classList.contains('active')).toBe(true);
     rows[2].click();
     await settled();
@@ -89,6 +89,23 @@ describe('a note shown inside another', () => {
     expect(asked.at(-1)![0]).toMatchObject({ heading: 'Salt', nth: 1 });
     editor.commands.undo();
     expect(editor.state.doc.firstChild!.attrs.heading).toBeNull();
+  });
+
+  it('keeps the options menu reachable for headingless and missing embeds, and deletes in one undo step', async () => {
+    editor = makeEditor(doc(p(t('Before')), embed(), p(t('After'))));
+    await settled();
+    show(asked[0][0].key, undefined, { why: 'missing', title: undefined });
+    const trigger = box().querySelector<HTMLElement>('.structural-menu-trigger')!;
+    expect(trigger.hidden).toBe(false);
+    expect(targetEmbedContext(editor, box())).toBe(true);
+    expect(embedState(editor.state)).toMatchObject({ note: Other, missing: true });
+    trigger.click();
+    const menuButtons = [...document.querySelectorAll<HTMLElement>('.embed-parts button')];
+    expect(menuButtons.map(b => b.textContent)).toEqual(['Delete']);
+    menuButtons[0].click();
+    expect(compact(editor.state.doc)).toEqual(doc(p(t('Before')), p(t('After'))));
+    editor.commands.undo();
+    expect(editor.state.doc.child(1).type.name).toBe('noteEmbed');
   });
 
   it('goes in on an empty line, with one to go on writing in', () => {

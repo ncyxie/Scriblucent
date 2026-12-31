@@ -1661,4 +1661,11 @@
   <data name="QuizNotGraded" xml:space="preserve"><value>{0} not graded</value></data>
   <data name="PastStudy" xml:space="preserve"><value>Past study</value></data>
   <data name="PastStudyMissed" xml:space="preserve"><value>{0} missed</value></data>
+  <data name="NoteDeleteSection" xml:space="preserve"><value>Delete section</value></data>
+  <data name="NoteDeleteColumns" xml:space="preserve"><value>Delete columns</value></data>
+  <data name="NoteRemoveCallout" xml:space="preserve"><value>Remove callout</value></data>
+  <data name="NoteDeleteCallout" xml:space="preserve"><value>Delete callout</value></data>
+  <data name="FormulaEdit" xml:space="preserve"><value>Edit formula</value></data>
+  <data name="FootnoteEditMenu" xml:space="preserve"><value>Edit footnote</value></data>
+  <data name="FootnoteDelete" xml:space="preserve"><value>Delete footnote</value></data>
 </root>

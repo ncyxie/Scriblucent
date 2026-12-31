@@ -322,7 +322,9 @@ internal static partial class Program
         Wait(surface.LoadAsync(ScribDoc.Doc([new JsonObject { ["type"] = "callout", ["attrs"] = new JsonObject { ["kind"] = "tip" }, ["content"] = new JsonArray(ScribDoc.Paragraph("Callout appearance")) }]), calloutOptions)); Pump(150);
         Wait(surface.Core!.ExecuteScriptAsync("document.querySelector('.note-callout-icon').dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true}))")); Pump(200);
         Require(Wait(surface.Core!.ExecuteScriptAsync("(() => {const m=document.querySelector('.note-callout-menu');return m.scrollWidth<=m.clientWidth && getComputedStyle(m).overflowX==='hidden';})()")) == "true", "Callout options overflow horizontally.");
-        CaptureScreen(window, "callout-menu-Dark.png");
+        Wait(surface.Core!.ExecuteScriptAsync("(() => { const m=document.querySelector('.note-callout-menu'); m.scrollTop = m.scrollHeight; })()")); Pump(120);
+        using (var calloutShot = File.Create(Path.Combine(_output, "callout-menu-Dark.png")))
+            Wait(surface.Core!.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, calloutShot));
         pass("callout options fit horizontally without a bottom scrollbar");
     }
 

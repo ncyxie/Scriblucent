@@ -11,6 +11,7 @@ import { noteOptions } from './options';
 import { FormattingStep } from './paragraphs';
 import { placeMenu } from './menuPlacement';
 import { noteAction } from './attachments';
+import { deleteBlockNode, menuSeparator } from './blockMenu';
 
 /**
  * Callouts (as in Obsidian): a tinted box led by its kind's icon and a title, holding any blocks.
@@ -266,6 +267,29 @@ class CalloutView implements NodeView {
     }
     const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'slash-item'; reset.textContent = noteOptions.menuStrings?.resetStyle ?? 'Reset appearance';
     reset.onmousedown = e => { e.preventDefault(); this.setAttrs({ icon: null, iconSrc: null, tint: null, titleColor: null }); this.closeMenu(); }; menu.append(reset);
+    menu.append(menuSeparator());
+    const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'slash-item'; remove.dataset.calloutAction = 'unwrap';
+    remove.textContent = noteOptions.menuStrings?.removeCallout ?? 'Remove callout';
+    remove.onmousedown = e => {
+      e.preventDefault();
+      const pos = this.getPos();
+      this.closeMenu();
+      if (pos === undefined || !this.view.editable) return;
+      const tr = this.view.state.tr.replaceWith(pos, pos + this.node.nodeSize, this.node.content);
+      tr.setSelection(TextSelection.near(tr.doc.resolve(pos + 1)));
+      this.view.dispatch(tr.setMeta(FormattingStep, true).scrollIntoView());
+      this.view.focus();
+    };
+    menu.append(remove);
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'slash-item menu-danger'; del.dataset.calloutAction = 'delete';
+    del.textContent = noteOptions.menuStrings?.deleteCallout ?? 'Delete callout';
+    del.onmousedown = e => {
+      e.preventDefault();
+      const pos = this.getPos();
+      this.closeMenu();
+      deleteBlockNode(this.view, pos, this.node);
+    };
+    menu.append(del);
     const host = this.view.dom.parentElement!;
     host.append(menu);
     placeMenu(menu, host, this.iconButton.getBoundingClientRect(), true);

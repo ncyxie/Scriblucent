@@ -1,6 +1,6 @@
 import { Extension, Node, type Editor } from '@tiptap/core';
 import { Fragment, Slice, type Node as PMNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
+import { NodeSelection, Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { goTo } from './anchors';
 import { placeMenu } from './menuPlacement';
@@ -158,6 +158,62 @@ export function leaveFootnote(editor: Editor): boolean {
   if (at < 0) return false;
   goTo(editor, at + 1);
   return true;
+}
+
+/** Targets a footnote reference under a right-click, or reports when the pointer is inside a footnote body. */
+export function targetFootnoteContext(editor: Editor, target: EventTarget | null): { id: string; location: 'ref' | 'body'; onNumber?: boolean } | null {
+  if (!(target instanceof Element) || !editor.view.dom.contains(target)) return null;
+  const ref = target.closest<HTMLElement>('.footnote-ref');
+  if (ref?.dataset.footnoteRef) {
+    const id = ref.dataset.footnoteRef, pos = numberPosition(editor.state.doc, id);
+    if (pos >= 0) {
+      editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+      return { id, location: 'ref' };
+    }
+  }
+  const body = target.closest<HTMLElement>('.note-footnote[data-footnote]');
+  if (body?.dataset.footnote) return { id: body.dataset.footnote, location: 'body', onNumber: !!target.closest('.footnote-number') };
+  return null;
+}
+
+/** The active footnote context at the selection (selected ref or caret inside a footnote body). */
+export function footnoteContext(state: EditorState): { id: string; location: 'ref' | 'body'; onNumber?: boolean } | null {
+  const { selection } = state;
+  if (selection instanceof NodeSelection && selection.node.type.name === 'footnoteRef' && selection.node.attrs.id)
+    return { id: String(selection.node.attrs.id), location: 'ref' };
+  const depth = footnoteDepth(state);
+  if (depth > 0 && selection.$from.node(depth).attrs.id)
+    return { id: String(selection.$from.node(depth).attrs.id), location: 'body' };
+  return null;
+}
+
+/** Jumps to, returns from, or deletes a footnote as one undoable step. */
+export function runFootnoteAction(editor: Editor, action: string, id: string): boolean {
+  const { state } = editor;
+  if (!id) return false;
+  if (action === 'edit') {
+    const at = wordsPosition(state.doc, id);
+    if (at < 0) return false;
+    goTo(editor, TextSelection.near(state.doc.resolve(at + state.doc.nodeAt(at)!.nodeSize - 1), -1).from);
+    return true;
+  }
+  if (action === 'back') {
+    const at = numberPosition(state.doc, id);
+    if (at < 0) return false;
+    goTo(editor, at + 1);
+    return true;
+  }
+  if (action === 'delete') {
+    if (!editor.isEditable) return false;
+    const at = numberPosition(state.doc, id);
+    if (at < 0) return false;
+    const tr = state.tr.delete(at, at + 1);
+    tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(at, tr.doc.content.size))));
+    editor.view.dispatch(tr.setMeta(FormattingStep, true).scrollIntoView());
+    editor.view.focus();
+    return true;
+  }
+  return false;
 }
 
 /** The edges of a footnote are not crossed by deleting; an empty one goes, with its number. */

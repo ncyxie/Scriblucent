@@ -15,10 +15,10 @@ export const PageMessages = ['ready', 'changed', 'snapshot', 'selection', 'conte
 
 /** Editing commands, sent in a 'command' message. */
 export const Commands = ['cancelInsertion', 'image', 'table', 'pasteGrid', 'bold', 'italic', 'underline', 'strike',
-  'undo', 'redo', 'selectAll', 'fieldSelectAll', 'fieldPaste', 'fontFamily', 'fontSize', 'color', 'highlight', 'clearFormatting', 'setBlockType',
+  'undo', 'redo', 'selectAll', 'fieldSelectAll', 'fieldPaste', 'deleteSelection', 'fontFamily', 'fontSize', 'color', 'highlight', 'clearFormatting', 'setBlockType',
   'insertDivider', 'lineSpacing', 'rescaleIndent', 'toggleList', 'setListStyle', 'removeList', 'listIndent',
   'listOutdent', 'restartNumbering', 'continueNumbering', 'setListStart', 'toggleCheckbox', 'findClear', 'replaceRange',
-  'setLink', 'removeLink', 'replaceDocument', 'cutSelection', 'pasteFragment', 'pasteDocument', 'paste', 'container', 'blockLink', 'goToBlock', 'goToPlace', 'attachment', 'embed', 'audioState', 'calloutStyle', 'insertBlock', 'switchFormula'] as const;
+  'setLink', 'removeLink', 'replaceDocument', 'cutSelection', 'pasteFragment', 'pasteDocument', 'paste', 'container', 'blockLink', 'goToBlock', 'goToPlace', 'attachment', 'embed', 'audioState', 'calloutStyle', 'insertBlock', 'switchFormula', 'editFormula', 'footnoteAction'] as const;
 
 /** The 'table' command's actions. */
 export const TableActions = ['insert', 'pasteTable', 'fit', 'distribute', 'header', 'shade', 'align', 'rowAbove',
