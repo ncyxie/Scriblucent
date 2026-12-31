@@ -14,7 +14,7 @@ internal static partial class Program
 {
     /// <summary>The space beside a note's text, its line heights and the size it is typed in follow the letters
     /// one sees, whatever size the note began with; a formula's frame goes round all of it.</summary>
-    private static void ProbeNoteSpace(string theme, bool formulas)
+    private static void ProbeNoteSpace(string theme, bool formulas, bool bigFormulas)
     {
         const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
         var settings = new AppSettings { EnableAiFeatures = false, EnableSpellCheck = false, NewNoteFontSize = 36 };
@@ -58,7 +58,7 @@ internal static partial class Program
         void Open() { service.Create(EditorDocumentKind.Note); Pump(300); service.Window!.ShowInTaskbar = false; service.Window.Height = 780; Wide(1070);
             var clock = System.Diagnostics.Stopwatch.StartNew(); while (!Front().WebEditorDocumentReady && clock.ElapsedMilliseconds < 15000) Pump(20); Pump(400); }
 
-        if (formulas) { SelectFormulas(); return; }
+        if (formulas || bigFormulas) { SelectFormulas(); return; }
         // The mouse carried over formulas: what is chosen grows with the pointer and never loses the whole formula.
         void SelectFormulas()
         {
@@ -86,6 +86,7 @@ internal static partial class Program
                 var taken = seen.Select(s => { var ends = s.Split(' ')[0].Split('-'); return int.Parse(ends[1]) - int.Parse(ends[0]); }).ToArray();
                 Check(Chosen() == expected && taken.Zip(taken.Skip(1)).All(p => p.Second >= p.First), $"{what}: {Chosen()}, expected {expected}; on the way {string.Join("  ", seen)}");
             }
+            if (bigFormulas) { SelectBigFormulas(); Require(bad == 0, $"{bad} things are not as they should be."); return; }
             // The formula stands at 17, the big one at 56, the last one at 87.
             var formula = ".note-math .katex@0"; var line = "p@0";
             Drag("from words over it", At(line, 0.02, 0.5), (At(formula, 1, 0.5).X + 60, At(line, 0, 0.5).Y), "2-25");
@@ -101,7 +102,7 @@ internal static partial class Program
             var middle = At(formula, 0.5, 0.5); Mouse("mousePressed", middle.X, middle.Y, 1); Mouse("mouseReleased", middle.X, middle.Y, 0); Pump(200);
             Check(Chosen() == "17-18 mathInline", $"a click on it: {Chosen()}");
             Mouse("mousePressed", middle.X, middle.Y, 1); Mouse("mouseReleased", middle.X, middle.Y, 0); Mouse("mousePressed", middle.X, middle.Y, 1, 2); Mouse("mouseReleased", middle.X, middle.Y, 0, 2); Pump(300);
-            Check((bool)JsonNode.Parse(Js("!!document.querySelector('.note-math-source')"))!, "two clicks open it"); Js("document.querySelector('.note-math-source').blur()"); Pump(300);
+            Check((bool)JsonNode.Parse(Js("!!document.querySelector('.note-math-source')"))!, "two clicks open it"); Shot("14-latex-in-line"); Js("document.querySelector('.note-math-source').blur()"); Pump(300);
             Drag("again over it", At(line, 0.02, 0.5), (At(formula, 1, 0.5).X + 60, At(line, 0, 0.5).Y), "2-25"); Type("X");
             Check(Js("document.querySelector('p').textContent").Trim('"').StartsWith("WX") && Js("document.querySelectorAll('p')[0].querySelectorAll('.note-math').length") == "0", "typing replaces words and formula together");
             // Formulas in a table: one cell's words as anywhere, from one cell into the next whole cells.
@@ -118,6 +119,58 @@ internal static partial class Program
             var reached = double.Parse(Js("document.querySelector('#editor').scrollTop"), System.Globalization.CultureInfo.InvariantCulture); Mouse("mouseReleased", first.X, 900, 0);
             Check(reached > 200, $"held under the page, the page goes on ({reached:0} px) and so does what is chosen ({Chosen()})");
             Require(bad == 0, $"{bad} things are not as they should be.");
+            // Big ones on lines of their own, one first and one last in the note: taken as soon as they are touched.
+            void SelectBigFormulas()
+            {
+            Js("""
+                  (() => { const e = document.querySelector('.note-surface').editor, t = text => ({ type: 'paragraph', content: [{ type: 'text', text }] }), f = latex => ({ type: 'mathBlock', attrs: { latex } });
+                  const big = 'A = \\begin{pmatrix} ' + [0, 1, 2, 3, 4].map(r => [1, 2, 3, 4].map(c => r * 4 + c).join(' & ')).join(' \\\\ ') + ' \\end{pmatrix} + \\sum_{i=1}^{n} \\frac{x_i^2 + y_i^2}{\\sqrt{z_i}} + \\int_0^\\infty \\frac{\\sin(\\alpha x) \\cos(\\beta x)}{x^2 + \\gamma^2} dx';
+                  const wide = 'S = ' + Array.from({ length: 30 }, (_, i) => `\\frac{a_{${i}}^2}{b_{${i}}}`).join(' + ');
+                  e.commands.setContent({ type: 'doc', content: [f(big), t('Words one.'), f(wide), t('Words two.'), f('E = \\frac{mc^2}{\\sqrt{1 - v^2}}')] });
+                  window.carried = 0; document.addEventListener('dragstart', () => window.carried++, true); })()
+              """); Pump(900);
+                string Carried() => Js("window.carried + ' carried, ' + document.querySelectorAll('.note-math-block').length + ' formulas'").Trim('"');
+                string first = ".note-math-block .katex@0", wide = ".note-math-block@1", last = ".note-math-block .katex@2";
+                Drag("from words up into the first", At("p@0", 0.9, 0.5), At(first, 0.5, 0.95), "0-12");
+                Drag("from words down into the wide one", At("p@0", 0.001, 0.5), At(wide, 0.5, 0.25), "2-15");
+                Drag("from words down into the last", At("p@1", 0.001, 0.5), At(last, 0.5, 0.2), "15-27");
+                string Colour(string of) => Js($"(() => {{ const p = document.createElement('i'); p.style.background = 'var(--selection)'; document.body.append(p); const want = getComputedStyle(p).backgroundColor, got = {of}; p.remove(); return got === want ? 'as chosen words' : got + ' instead of ' + want; }})()").Trim('"');
+                Check(Colour("getComputedStyle(document.querySelectorAll('.note-math-block')[2]).backgroundColor") == "as chosen words", "coloured, with the pointer on it: " + Colour("getComputedStyle(document.querySelectorAll('.note-math-block')[2]).backgroundColor"));
+                Drag("from the first down", At(first, 0.5, 0.5), At("p@0", 0.9, 0.5), "0-12");
+                void Click((double X, double Y) at, int count) { for (var i = 1; i <= count; i++) { Mouse("mousePressed", at.X, at.Y, 1, i); Mouse("mouseReleased", at.X, at.Y, 0, i); } Pump(300); }
+                Click(At(wide, 0.5, 0.5), 1); var held = At(wide, 0.5, 0.5); var under = At("p@1", 0.9, 0.5);
+                Mouse("mousePressed", held.X, held.Y, 1); for (var i = 1; i <= 12; i++) { Mouse("mouseMoved", held.X + (under.X - held.X) * i / 12, held.Y + (under.Y - held.Y) * i / 12, 1); Pump(25); } Mouse("mouseReleased", under.X, under.Y, 0); Pump(200);
+                Check(Chosen() == "12-25" && Carried() == "0 carried, 3 formulas", $"pressed again when chosen, and pulled down: {Chosen()}, {Carried()}");
+                // Its LaTeX: seen whole, chosen by the mouse however often, with a menu of its own.
+                var source = ".note-math-source@0"; string Field() => Js("(() => { const i = document.querySelector('.note-math-source'); return i ? `${i.selectionStart}-${i.selectionEnd} of ${i.value.length}${i.scrollHeight > i.clientHeight + 1 || i.scrollWidth > i.clientWidth + 1 ? ', part hidden' : ''}` : 'closed'; })()").Trim('"');
+                void Key(string key, int code, int with = 0) { foreach (var type in new[] { "rawKeyDown", "keyUp" }) Wait(Front().WebEditor!.Core!.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", new JsonObject { ["type"] = type, ["modifiers"] = with, ["key"] = key, ["code"] = key.Length == 1 ? "Key" + key.ToUpper() : key, ["windowsVirtualKeyCode"] = code }.ToJsonString())); Pump(250); }
+                void Pull((double X, double Y) from, (double X, double Y) to) { Mouse("mouseMoved", from.X, from.Y, 0); Mouse("mousePressed", from.X, from.Y, 1); for (var i = 1; i <= 10; i++) { Mouse("mouseMoved", from.X + (to.X - from.X) * i / 10, from.Y + (to.Y - from.Y) * i / 10, 1); Pump(20); } Mouse("mouseReleased", to.X, to.Y, 0); Pump(150); }
+                Click(At(first, 0.5, 0.5), 2); var length = int.Parse(Js("document.querySelector('.note-math-source').value.length")); Check(Field() == $"{length}-{length} of {length}", $"its LaTeX opens whole: {Field()}"); Shot("11-latex"); var around = Js("(() => { const c = getComputedStyle(document.querySelector('.note-math.editing')); return c.boxShadow + ' ' + c.backgroundColor; })()").Trim('"'); Check(around == "none rgba(0, 0, 0, 0)", $"only the field is framed: {around}");
+                Key("a", 65, 2); Check(Field() == $"0-{length} of {length}", $"Ctrl+A in it: {Field()}"); var shown = Js("getComputedStyle(document.querySelector('.note-math-source'), '::selection').backgroundColor").Trim('"'); Check(shown != "rgba(0, 0, 0, 0)" && shown != "transparent", $"and it is seen: {shown}"); Shot("15-latex-all");
+                Pull(At(source, 0.3, 0.2), At(source, 0.6, 0.2)); var part = Field(); Check(part != $"0-{length} of {length}" && !part.StartsWith("closed") && part.Split(' ')[0].Split('-') is [var f0, var f1] && f0 != f1, $"pulled over a part of what is chosen: {part}");
+                Pull(At(source, 0.002, 0.1), (At(source, 0.5, 1).X, At(source, 0.5, 1).Y + 60)); Check(Field() == $"0-{length} of {length}" || Field().StartsWith("0-"), $"pulled from its start out at the bottom: {Field()}"); Shot("12-latex-chosen");
+                Pull(At(source, 0.3, 0.2), (At(source, 0.3, 1).X, At("p@0", 0.3, 0.5).Y)); Check(Carried() == "0 carried, 3 formulas" && Js("document.querySelector('p').textContent").Trim('"') == "Words one.", $"nothing of it lands in the note: {Carried()}");
+                // The menu takes the keyboard meanwhile; the field stays.
+                ContextMenu Menu() { var at = At(source, 0.2, 0.3); Click(at, 1); Wait(Front().WebEditor!.Core!.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", new JsonObject { ["type"] = "mousePressed", ["x"] = at.X, ["y"] = at.Y, ["button"] = "right", ["buttons"] = 2, ["clickCount"] = 1 }.ToJsonString()));
+                    Wait(Front().WebEditor!.Core!.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", new JsonObject { ["type"] = "mouseReleased", ["x"] = at.X, ["y"] = at.Y, ["button"] = "right", ["buttons"] = 0, ["clickCount"] = 1 }.ToJsonString())); Pump(500);
+                    Shot("13-menu"); return PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>().Select(s => s.RootVisual).Where(v => v is not null).SelectMany(v => Scriblucent.Controls.CollectionSelectionFrame.Descendants(v!)).OfType<ContextMenu>().LastOrDefault(m => m.IsOpen) ?? throw new InvalidOperationException($"No menu opened on the field: {Field()}, the keyboard is with {System.Windows.Input.Keyboard.FocusedElement}."); }
+                void Choose(ContextMenu menu, string key) { var item = menu.Items.OfType<MenuItem>().Single(i => Equals(i.Header, LocalizationService.GetString(key))); Require(item.IsEnabled, key + " is off."); item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, item)); menu.IsOpen = false; Pump(400); }
+                var menu = Menu(); Check(menu.Items.OfType<MenuItem>().Count() == 4, $"its menu: {string.Join(", ", menu.Items.OfType<MenuItem>().Select(i => i.Header))}");
+                Choose(menu, "SelectAll"); Check(Field() == $"0-{length} of {length}", $"Select all in the menu: {Field()}");
+                Call("SendWebEditorCommand", "fieldPaste", new JsonObject { ["text"] = "$x^2$" }); Check(Field() == "3-3 of 3", $"pasted over it from the menu: {Field()}");
+                Menu().IsOpen = false; Pump(400); var kept = Js("document.querySelector('.note-surface').editor.state.doc.child(0).attrs.latex").Trim('"'); Check(kept == "x^2" && Field().EndsWith("of 3"), $"the note holds it while a menu is open: {kept}, {Field()}");
+                Key("Escape", 27); Check(Field() == "closed" && Js("document.querySelector('.note-surface').editor.state.doc.child(0).attrs.latex.length") == length.ToString(), "Esc brings back what stood there");
+                // The first and the last of the note, with words: typed over, deleted, and brought back.
+                string Doc() => Js("(() => { const d = document.querySelector('.note-surface').editor.state.doc, o = []; d.forEach(n => o.push(n.type.name === 'mathBlock' ? '[formula]' : n.textContent)); return o.join(' / '); })()").Trim('"'); var whole = Doc();
+                foreach (var (what, from, to, expected, over, gone) in new[] {
+                    ("over the first", At("p@0", 0.9, 0.5), At(first, 0.5, 0.5), "0-12", "x / [formula] / Words two. / [formula]", "[formula] / Words two. / [formula]"),
+                    ("over the last", At("p@1", 0.001, 0.5), At(last, 0.5, 0.5), "15-27", "[formula] / Words one. / [formula] / x", "[formula] / Words one. / [formula]") })
+                {
+                    Drag(what, from, to, expected); Wait(Front().WebEditor!.Core!.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", "{\"type\":\"keyDown\",\"key\":\"x\",\"code\":\"KeyX\",\"text\":\"x\",\"windowsVirtualKeyCode\":88}")); Pump(300);
+                    Check(Doc() == over, $"typed {what}: {Doc()}"); Call("SendWebEditorCommand", "undo", new JsonObject()); Check(Doc() == whole, $"undone: {Doc()}");
+                    Drag(what + " again", from, to, expected); Key("Delete", 46); Check(Doc().Replace(" / ", "").Replace("x", "") == gone.Replace(" / ", ""), $"deleted {what}: {Doc()}"); Call("SendWebEditorCommand", "undo", new JsonObject()); Check(Doc() == whole, "and undone");
+                }
+            }
         }
 
         Open();
