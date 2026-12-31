@@ -4,7 +4,7 @@ using System.Windows.Input;
 
 namespace Scriblucent.Services;
 
-internal enum SketchTool { Pen, Marker, Eraser, Line, Arrow, Rectangle, Ellipse }
+internal enum SketchTool { Pen, Marker, Eraser, StrokeEraser, Line, Arrow, Rectangle, Ellipse }
 
 internal static class SketchShapes
 {

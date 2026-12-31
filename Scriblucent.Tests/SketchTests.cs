@@ -141,4 +141,24 @@ public class SketchTests
         history.Begin(); reopened.Strokes.Clear(); history.Commit(); history.Undo();
         Assert.Equal(500, reopened.Strokes.Count); Assert.False(history.IsChanged);
     });
+
+    [Fact]
+    public void Canvas_preset_changes_are_undoable_and_encode_at_double_resolution() => Sta(() =>
+    {
+        var drawing = new SketchDocument();
+        var history = new SketchHistory(drawing);
+        history.Begin();
+        drawing.Width = 520; drawing.Height = 520; drawing.PixelWidth = 1040; drawing.PixelHeight = 1040;
+        Assert.True(history.Commit());
+        drawing.Strokes.Add(Stroke());
+        var bytes = SketchPngCodec.Encode(drawing);
+        var reopened = Assert.IsType<SketchDocument>(SketchPngCodec.TryRead(bytes));
+        Assert.Equal(520, reopened.Width); Assert.Equal(520, reopened.Height);
+        Assert.Equal(1040, reopened.PixelWidth); Assert.Equal(1040, reopened.PixelHeight);
+        history.Undo();
+        Assert.Equal(640, drawing.Width); Assert.Equal(400, drawing.Height);
+        Assert.Equal(1280, drawing.PixelWidth); Assert.Equal(800, drawing.PixelHeight);
+        history.Redo();
+        Assert.Equal(520, drawing.Width); Assert.Equal(520, drawing.Height);
+    });
 }

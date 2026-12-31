@@ -79,14 +79,40 @@ internal static partial class Program
                     history.Undo(); Require(drawing.Strokes.Count == 0, "One native freehand gesture was not one undo action."); history.Redo();
                     var originalInk = drawing.Strokes.ToArray();
                     Call("SelectTool", SketchTool.Eraser);
+                    var slider = (Slider)dialog.FindName("StrokeWidthSlider");
+                    slider.Value = 14; Pump(20);
+                    Call("SelectTool", SketchTool.Pen);
+                    Require(Math.Abs(slider.Value - 4) < .1, $"Pen did not keep its own width after changing Eraser width ({slider.Value}).");
+                    Call("SelectTool", SketchTool.Eraser);
+                    Require(Math.Abs(slider.Value - 14) < .1, $"Eraser did not remember its own width ({slider.Value}).");
+                    slider.Value = 4; Pump(20);
                     Drag(new Point(105, 45), new Point(105, 105));
                     Require(!drawing.Strokes.SequenceEqual(originalInk), "Native point eraser did not change the stroke.");
                     history.Undo(); Require(drawing.Strokes.SequenceEqual(originalInk), "Point erasing was not undone as one gesture.");
+                    Call("SelectTool", SketchTool.StrokeEraser);
+                    Drag(new Point(105, 45), new Point(105, 105));
+                    Require(drawing.Strokes.Count == 0, "Stroke eraser did not remove the entire stroke in one swipe.");
+                    history.Undo(); Require(drawing.Strokes.SequenceEqual(originalInk), "Stroke erasing was not undone as one gesture.");
                     Call("SelectTool", SketchTool.Rectangle);
                     Drag(new Point(180, 90), new Point(320, 165));
                     Require(drawing.Strokes.Count == originalInk.Length + 1, "Native rectangle drag did not commit one shape.");
                     history.Undo(); Require(drawing.Strokes.SequenceEqual(originalInk), "Native shape gesture could not be undone.");
                     Call("SelectTool", SketchTool.Pen);
+                    // Canvas shape preset switches aspect ratio and undoes cleanly on new sketches.
+                    var presetBox = (ComboBox)dialog.FindName("CanvasPresetBox");
+                    Require(presetBox.Visibility == Visibility.Visible && presetBox.Items.Count == 3, "New sketch is missing the 3 canvas shape presets.");
+                    presetBox.SelectedIndex = 1; Pump(80);
+                    Require(Math.Abs(drawing.Width - 520) < .5 && Math.Abs(drawing.Height - 520) < .5 && drawing.PixelWidth == 1040, "Square canvas preset did not resize the canvas.");
+                    presetBox.SelectedIndex = 2; Pump(80);
+                    Require(Math.Abs(drawing.Width - 400) < .5 && Math.Abs(drawing.Height - 640) < .5 && drawing.PixelHeight == 1280, "Portrait canvas preset did not resize the canvas.");
+                    history.Undo(); history.Undo(); Call("ApplyCanvasState"); Pump(80);
+                    Require(Math.Abs(drawing.Width - 640) < .5 && Math.Abs(drawing.Height - 400) < .5, "Undoing canvas presets did not restore Landscape.");
+                    // Brush size bracket shortcut updates width.
+                    dialog.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice,
+                        PresentationSource.FromVisual(dialog)!, Environment.TickCount, System.Windows.Input.Key.OemCloseBrackets)
+                        { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent });
+                    Require(Math.Abs(slider.Value - 5) < .1, $"']' shortcut did not increase brush width ({slider.Value}).");
+                    slider.Value = 4; Pump(20);
 
                     void Drag(Point start, Point end)
                     {
@@ -151,6 +177,7 @@ internal static partial class Program
                 typeof(DialogWindow).GetProperty("IsLeaving", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dialog, true);
                 dialog.Close(); Pump(60);
                 var reopened = new SketchDialog(bytes) { Owner = owner }; reopened.Show(); Pump(250);
+                Require(((ComboBox)reopened.FindName("CanvasPresetBox")).Visibility == Visibility.Collapsed, "Canvas shape preset should be hidden when editing an existing image.");
                 Require(!reopened.HasChanges && reopened.SketchPngBytes is null, "Opening an existing sketch marks it changed.");
                 typeof(SketchDialog).GetMethod("Insert_Click", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(reopened, new object[] { reopened, new RoutedEventArgs() });
                 Pump(250);

@@ -16,6 +16,14 @@ namespace Scriblucent.Views;
 
 public partial class SketchDialog : DialogWindow
 {
+    private sealed record CanvasPreset(string Key, double Width, double Height, int PixelWidth, int PixelHeight);
+    private static readonly CanvasPreset[] CanvasPresets =
+    [
+        new("SketchPresetLandscape", 640, 400, 1280, 800),
+        new("SketchPresetSquare", 520, 520, 1040, 1040),
+        new("SketchPresetPortrait", 400, 640, 800, 1280)
+    ];
+
     private readonly SketchDocument _drawing;
     private readonly SketchHistory _history;
     private readonly bool _isExisting;
@@ -24,10 +32,11 @@ public partial class SketchDialog : DialogWindow
     private Color _strokeColor = Color.FromRgb(0x1A, 0x1A, 0x1A);
     private Color _inkColor = Color.FromRgb(0x1A, 0x1A, 0x1A);
     private Color _markerColor = AppColorPalette.Ink[7];
+    private double _penWidth = 4, _markerWidth = 4, _eraserWidth = 4;
     private Button _undoButton = null!, _redoButton = null!, _clearButton = null!;
     private Point? _shapeStart, _panStart;
     private Point _panOffset;
-    private bool _initialized, _fit = true, _spaceDown, _finishingGesture, _updatingZoom, _encoding, _confirmingClose;
+    private bool _initialized, _fit = true, _spaceDown, _middlePanning, _finishingGesture, _updatingZoom, _updatingPreset, _syncingWidth, _encoding, _confirmingClose;
     private Popup? _palette, _help;
 
     public byte[]? SketchPngBytes { get; private set; }
@@ -54,6 +63,12 @@ public partial class SketchDialog : DialogWindow
             AcceptButton.Content = LocalizationService.GetString("SketchApplyChanges");
         }
         ZoomBox.ItemsSource = new[] { "25%", "50%", "75%", "100%", "150%", "200%", "300%", "400%" };
+        CanvasPresetBox.Visibility = _isExisting ? Visibility.Collapsed : Visibility.Visible;
+        if (!_isExisting)
+        {
+            CanvasPresetBox.ItemsSource = CanvasPresets.Select(p => LocalizationService.GetString(p.Key)).ToArray();
+            SyncCanvasPresetBox();
+        }
         _initialized = true;
         ApplyBackground(); SelectTool(SketchTool.Pen); UpdateHistoryButtons();
         SizeChanged += (_, _) => { if (_initialized) ResizeWorkspace(); };
@@ -73,24 +88,29 @@ public partial class SketchDialog : DialogWindow
         foreach (var (tool, icon, text) in new[]
         {
             (SketchTool.Pen, AppIconKind.Pen, "SketchPen"), (SketchTool.Marker, AppIconKind.Highlight, "SketchMarker"),
-            (SketchTool.Eraser, AppIconKind.Clear, "SketchEraser"), (SketchTool.Line, AppIconKind.Minus, "SketchLine"),
+            (SketchTool.Eraser, AppIconKind.Clear, "SketchEraser"), (SketchTool.StrokeEraser, AppIconKind.Clear, "SketchStrokeEraser"),
+            (SketchTool.Line, AppIconKind.Minus, "SketchLine"),
             (SketchTool.Arrow, AppIconKind.ArrowUpRight, "SketchArrow"), (SketchTool.Rectangle, AppIconKind.Rectangle, "SketchRectangle"),
             (SketchTool.Ellipse, AppIconKind.Ellipse, "SketchEllipse")
         })
         {
             if (tool == SketchTool.Line) AddDivider();
+            object content = tool == SketchTool.StrokeEraser
+                ? BuildStrokeEraserIcon()
+                : new AppIcon { Kind = icon, Width = 16, Height = 16 };
             var button = new ToggleButton
             {
                 Style = (Style)FindResource("SketchToolButtonStyle"),
-                Content = new AppIcon { Kind = icon, Width = 16, Height = 16 },
+                Margin = new Thickness(2),
+                Content = content,
                 ToolTip = LocalizationService.GetString(text)
             };
             System.Windows.Automation.AutomationProperties.SetName(button, LocalizationService.GetString(text));
             button.Click += (_, _) => SelectTool(tool); _toolButtons.Add(tool, button); ToolsPanel.Children.Add(button);
         }
         AddDivider();
-        _undoButton = AddAction(AppIconKind.Undo, "Undo", () => { EndGesture(); _history.Undo(); ApplyBackground(); UpdateHistoryButtons(); });
-        _redoButton = AddAction(AppIconKind.Redo, "Redo", () => { EndGesture(); _history.Redo(); ApplyBackground(); UpdateHistoryButtons(); });
+        _undoButton = AddAction(AppIconKind.Undo, "Undo", () => { EndGesture(); _history.Undo(); ApplyCanvasState(); UpdateHistoryButtons(); });
+        _redoButton = AddAction(AppIconKind.Redo, "Redo", () => { EndGesture(); _history.Redo(); ApplyCanvasState(); UpdateHistoryButtons(); });
         _undoButton.ToolTip = LocalizationService.GetString("Undo") + " (Ctrl+Z)";
         _redoButton.ToolTip = LocalizationService.GetString("Redo") + " (Ctrl+Y)";
         AddDivider();
@@ -100,9 +120,17 @@ public partial class SketchDialog : DialogWindow
         });
     }
 
+    private static UIElement BuildStrokeEraserIcon()
+    {
+        var grid = new Grid { Width = 16, Height = 16 };
+        grid.Children.Add(new AppIcon { Kind = AppIconKind.Clear, Width = 14, Height = 14, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom });
+        grid.Children.Add(new AppIcon { Kind = AppIconKind.Close, Width = 7, Height = 7, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top });
+        return grid;
+    }
+
     private void AddDivider() => ToolsPanel.Children.Add(new Border
     {
-        Width = 1, Height = 20, Margin = new Thickness(5, 0, 11, 0), VerticalAlignment = VerticalAlignment.Center,
+        Width = 1, Height = 18, Margin = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center,
         Background = (Brush)FindResource("ActionDividerBrush"), Opacity = .65
     });
 
@@ -110,30 +138,53 @@ public partial class SketchDialog : DialogWindow
     {
         var button = new Button
         {
-            Style = (Style)FindResource("EditorToolIconButtonStyle"), Content = new AppIcon { Kind = icon },
+            Style = (Style)FindResource("EditorToolIconButtonStyle"),
+            Margin = new Thickness(2),
+            Content = new AppIcon { Kind = icon, Width = 16, Height = 16 },
             ToolTip = LocalizationService.GetString(text)
         };
         System.Windows.Automation.AutomationProperties.SetName(button, LocalizationService.GetString(text));
         button.Click += (_, _) => action(); ToolsPanel.Children.Add(button); return button;
     }
 
+    private bool IsEraser(SketchTool tool) => tool is SketchTool.Eraser or SketchTool.StrokeEraser;
+
+    private double WidthFor(SketchTool tool) => tool == SketchTool.Marker ? _markerWidth : IsEraser(tool) ? _eraserWidth : _penWidth;
+
+    private void SaveWidthFor(SketchTool tool, double width)
+    {
+        if (tool == SketchTool.Marker) _markerWidth = width;
+        else if (IsEraser(tool)) _eraserWidth = width;
+        else _penWidth = width;
+    }
+
     private void SelectTool(SketchTool tool)
     {
         CancelShape(); _history.Commit();
+        if (_initialized) SaveWidthFor(_tool, StrokeWidthSlider.Value);
         if (_tool == SketchTool.Marker) _markerColor = _strokeColor;
-        else if (_tool != SketchTool.Eraser) _inkColor = _strokeColor;
+        else if (!IsEraser(_tool)) _inkColor = _strokeColor;
         _tool = tool; _strokeColor = tool == SketchTool.Marker ? _markerColor : _inkColor;
         foreach (var (kind, button) in _toolButtons) button.IsChecked = kind == tool;
         SketchCanvas.EditingMode = tool == SketchTool.Eraser ? InkCanvasEditingMode.EraseByPoint
+            : tool == SketchTool.StrokeEraser ? InkCanvasEditingMode.EraseByStroke
             : tool is SketchTool.Pen or SketchTool.Marker ? InkCanvasEditingMode.Ink : InkCanvasEditingMode.None;
+        _syncingWidth = true;
+        try
+        {
+            var nextWidth = WidthFor(tool);
+            StrokeWidthSlider.Value = nextWidth;
+            if (StrokeWidthLabel is not null) StrokeWidthLabel.Text = Math.Round(nextWidth).ToString();
+        }
+        finally { _syncingWidth = false; }
         ApplyDrawingAttributes();
         UpdateToolCursor();
     }
 
     private void UpdateToolCursor()
     {
-        SketchCanvas.Cursor = _spaceDown ? Cursors.Hand
-            : _tool is SketchTool.Pen or SketchTool.Marker or SketchTool.Eraser ? Cursors.None : Cursors.Cross;
+        SketchCanvas.Cursor = _spaceDown || _middlePanning ? Cursors.Hand
+            : _tool is SketchTool.Pen or SketchTool.Marker or SketchTool.Eraser or SketchTool.StrokeEraser ? Cursors.None : Cursors.Cross;
         CursorContrast.Visibility = CursorOutline.Visibility = Visibility.Collapsed;
     }
 
@@ -148,14 +199,17 @@ public partial class SketchDialog : DialogWindow
             Width = _tool == SketchTool.Marker ? Math.Max(8, width * 2.2) : width,
             Height = _tool == SketchTool.Marker ? Math.Max(14, width * 3.5) : width
         };
-        SketchCanvas.EraserShape = new EllipseStylusShape(Math.Max(8, width * 2.5), Math.Max(8, width * 2.5));
+        var eraserDiameter = _tool == SketchTool.StrokeEraser ? Math.Max(10, width * 1.5) : Math.Max(8, width * 2.5);
+        SketchCanvas.EraserShape = new EllipseStylusShape(eraserDiameter, eraserDiameter);
         CurrentPenColorPreview.Background = new SolidColorBrush(_strokeColor);
     }
 
     private void StrokeWidthSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (StrokeWidthLabel is null) return;
+        if (!_syncingWidth) SaveWidthFor(_tool, e.NewValue);
         StrokeWidthLabel.Text = Math.Round(e.NewValue).ToString(); ApplyDrawingAttributes();
+        if (SketchCanvas.IsMouseOver && !_spaceDown && !_middlePanning) UpdateBrushCursor(DrawingPoint());
     }
 
     private void InkColor_Click(object sender, RoutedEventArgs e) => OpenPalette(false);
@@ -250,7 +304,7 @@ public partial class SketchDialog : DialogWindow
 
     private void SetInkColor(Color color)
     {
-        if (_tool == SketchTool.Eraser) SelectTool(SketchTool.Pen);
+        if (IsEraser(_tool)) SelectTool(SketchTool.Pen);
         _strokeColor = color;
         if (_tool == SketchTool.Marker) _markerColor = color; else _inkColor = color;
         ApplyDrawingAttributes();
@@ -259,6 +313,39 @@ public partial class SketchDialog : DialogWindow
     private void SetBackground(Color? color)
     {
         EndGesture(); _history.Begin(); _drawing.Background = color; _history.Commit(); ApplyBackground(); UpdateHistoryButtons();
+    }
+    private void ApplyCanvasState()
+    {
+        ApplyBackground();
+        if (Math.Abs(Paper.Width - _drawing.Width) > .01 || Math.Abs(Paper.Height - _drawing.Height) > .01)
+        {
+            Paper.Width = SketchCanvas.Width = _drawing.Width;
+            Paper.Height = SketchCanvas.Height = _drawing.Height;
+            SyncCanvasPresetBox();
+            FitCanvas();
+        }
+    }
+    private void SyncCanvasPresetBox()
+    {
+        if (_isExisting || CanvasPresetBox is null) return;
+        var index = Array.FindIndex(CanvasPresets, p => Math.Abs(p.Width - _drawing.Width) < .5 && Math.Abs(p.Height - _drawing.Height) < .5);
+        _updatingPreset = true;
+        try { CanvasPresetBox.SelectedIndex = index >= 0 ? index : 0; }
+        finally { _updatingPreset = false; }
+    }
+    private void CanvasPreset_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_initialized || _updatingPreset || _isExisting) return;
+        var index = CanvasPresetBox.SelectedIndex;
+        if (index < 0 || index >= CanvasPresets.Length) return;
+        var preset = CanvasPresets[index];
+        if (Math.Abs(_drawing.Width - preset.Width) < .5 && Math.Abs(_drawing.Height - preset.Height) < .5) return;
+        EndGesture(); _history.Begin();
+        _drawing.Width = preset.Width; _drawing.Height = preset.Height;
+        _drawing.PixelWidth = preset.PixelWidth; _drawing.PixelHeight = preset.PixelHeight;
+        _history.Commit();
+        ApplyCanvasState();
+        UpdateHistoryButtons();
     }
     private void ApplyBackground()
     {
@@ -278,24 +365,28 @@ public partial class SketchDialog : DialogWindow
     private Point DrawingPoint() { var p = Mouse.GetPosition(SketchCanvas); return new Point(Math.Clamp(p.X, 0, _drawing.Width), Math.Clamp(p.Y, 0, _drawing.Height)); }
     private void Canvas_MouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ChangedButton != MouseButton.Left || _spaceDown) return;
+        if (e.ChangedButton != MouseButton.Left || _spaceDown || _middlePanning) return;
         _history.Begin();
-        if (_tool is SketchTool.Pen or SketchTool.Marker or SketchTool.Eraser) return;
+        if (_tool is SketchTool.Pen or SketchTool.Marker or SketchTool.Eraser or SketchTool.StrokeEraser) return;
         _shapeStart = DrawingPoint(); SketchCanvas.CaptureMouse(); e.Handled = true;
     }
     private void Canvas_MouseMove(object sender, MouseEventArgs e)
     {
-        if (_panStart is not null || _spaceDown) return;
+        if (_panStart is not null || _spaceDown || _middlePanning) return;
         var p = DrawingPoint();
         if (_shapeStart is { } start)
             ShapePreview.SetStrokes(SketchShapes.Create(_tool, start, p, SketchCanvas.DefaultDrawingAttributes, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)));
+        UpdateBrushCursor(p);
+    }
+    private void UpdateBrushCursor(Point p)
+    {
         var attributes = SketchCanvas.DefaultDrawingAttributes;
-        var width = _tool == SketchTool.Eraser ? SketchCanvas.EraserShape.Width : attributes.Width;
-        var height = _tool == SketchTool.Eraser ? SketchCanvas.EraserShape.Height : attributes.Height;
+        var width = IsEraser(_tool) ? SketchCanvas.EraserShape.Width : attributes.Width;
+        var height = IsEraser(_tool) ? SketchCanvas.EraserShape.Height : attributes.Height;
         foreach (var cursor in new[] { CursorContrast, CursorOutline })
         {
             cursor.Width = width; cursor.Height = height; Canvas.SetLeft(cursor, p.X - width / 2); Canvas.SetTop(cursor, p.Y - height / 2);
-            cursor.Visibility = _tool is SketchTool.Pen or SketchTool.Marker or SketchTool.Eraser ? Visibility.Visible : Visibility.Collapsed;
+            cursor.Visibility = _tool is SketchTool.Pen or SketchTool.Marker or SketchTool.Eraser or SketchTool.StrokeEraser ? Visibility.Visible : Visibility.Collapsed;
         }
     }
     private void Canvas_MouseLeave(object sender, MouseEventArgs e) { CursorContrast.Visibility = CursorOutline.Visibility = Visibility.Collapsed; }
@@ -330,7 +421,7 @@ public partial class SketchDialog : DialogWindow
     private void ResizeWorkspace()
     {
         // What the card holds besides: its padding and stroke, the heading, the gaps between its parts.
-        CanvasViewport.Height = Math.Max(80, Math.Min(540, ActualHeight - 48 - 44 - 34 - 34
+        CanvasViewport.Height = Math.Max(80, Math.Min(760, ActualHeight - 48 - 44 - 34 - 34
             - SketchHeader.DesiredSize.Height - SketchFooter.DesiredSize.Height));
         if (_fit) FitCanvas();
     }
@@ -382,7 +473,14 @@ public partial class SketchDialog : DialogWindow
     }
     private void Viewport_MouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (!_spaceDown || e.ChangedButton != MouseButton.Left) return;
+        var middle = e.ChangedButton == MouseButton.Middle;
+        if (!middle && (!_spaceDown || e.ChangedButton != MouseButton.Left)) return;
+        if (middle)
+        {
+            _middlePanning = true;
+            CanvasViewport.Cursor = SketchCanvas.Cursor = Cursors.Hand;
+            CursorContrast.Visibility = CursorOutline.Visibility = Visibility.Collapsed;
+        }
         _panStart = e.GetPosition(CanvasViewport); _panOffset = new Point(CanvasScroll.HorizontalOffset, CanvasScroll.VerticalOffset);
         CanvasViewport.CaptureMouse(); e.Handled = true;
     }
@@ -395,7 +493,13 @@ public partial class SketchDialog : DialogWindow
     private void Viewport_MouseUp(object sender, MouseButtonEventArgs e)
     {
         if (_panStart is null) return;
-        _panStart = null; CanvasViewport.ReleaseMouseCapture(); e.Handled = true;
+        _panStart = null; CanvasViewport.ReleaseMouseCapture();
+        if (_middlePanning && e.ChangedButton == MouseButton.Middle)
+        {
+            _middlePanning = false;
+            if (!_spaceDown) { CanvasViewport.Cursor = null; UpdateToolCursor(); }
+        }
+        e.Handled = true;
     }
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
@@ -407,6 +511,11 @@ public partial class SketchDialog : DialogWindow
             return;
         }
         if (Keyboard.FocusedElement is TextBox) return;
+        if (e.Key is Key.LeftShift or Key.RightShift && _shapeStart is { } start)
+        {
+            ShapePreview.SetStrokes(SketchShapes.Create(_tool, start, DrawingPoint(), SketchCanvas.DefaultDrawingAttributes, true));
+            return;
+        }
         if (e.Key == Key.Space)
         {
             if (Mouse.LeftButton == MouseButtonState.Pressed) { e.Handled = true; return; }
@@ -416,23 +525,55 @@ public partial class SketchDialog : DialogWindow
         else if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && e.Key is Key.Z or Key.Y)
         {
             EndGesture(); if (e.Key == Key.Y || Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) _history.Redo(); else _history.Undo();
-            ApplyBackground(); UpdateHistoryButtons(); e.Handled = true;
+            ApplyCanvasState(); UpdateHistoryButtons(); e.Handled = true;
+        }
+        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.D0 or Key.NumPad0)
+        {
+            Fit_Click(this, new RoutedEventArgs()); e.Handled = true;
         }
         else if (e.Key == Key.Escape)
         {
             if (_shapeStart is not null) CancelShape(); else Leave(false); e.Handled = true;
         }
         else if (e.Key == Key.Enter && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { Insert_Click(this, new RoutedEventArgs()); e.Handled = true; }
+        else if ((Keyboard.Modifiers == ModifierKeys.None || Keyboard.Modifiers == ModifierKeys.Shift) && e.Key is Key.OemOpenBrackets or Key.OemCloseBrackets)
+        {
+            var step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 3 : 1;
+            var delta = e.Key == Key.OemOpenBrackets ? -step : step;
+            StrokeWidthSlider.Value = Math.Clamp(StrokeWidthSlider.Value + delta, StrokeWidthSlider.Minimum, StrokeWidthSlider.Maximum);
+            e.Handled = true;
+        }
+        else if (Keyboard.Modifiers == ModifierKeys.None && Mouse.LeftButton != MouseButtonState.Pressed && _shapeStart is null)
+        {
+            SketchTool? shortcut = e.Key switch
+            {
+                Key.P => SketchTool.Pen,
+                Key.M => SketchTool.Marker,
+                Key.E => _tool == SketchTool.Eraser ? SketchTool.StrokeEraser : SketchTool.Eraser,
+                Key.L => SketchTool.Line,
+                Key.A => SketchTool.Arrow,
+                Key.R => SketchTool.Rectangle,
+                Key.O => SketchTool.Ellipse,
+                _ => null
+            };
+            if (shortcut is { } chosen) { SelectTool(chosen); e.Handled = true; }
+        }
     }
     protected override void OnPreviewKeyUp(KeyEventArgs e)
     {
-        base.OnPreviewKeyUp(e); if (e.Key != Key.Space) return;
+        base.OnPreviewKeyUp(e);
+        if (e.Key is Key.LeftShift or Key.RightShift && _shapeStart is { } start)
+        {
+            ShapePreview.SetStrokes(SketchShapes.Create(_tool, start, DrawingPoint(), SketchCanvas.DefaultDrawingAttributes, false));
+            return;
+        }
+        if (e.Key != Key.Space) return;
         ResetPan(); e.Handled = true;
     }
 
     private void ResetPan()
     {
-        _spaceDown = false; CanvasViewport.Cursor = null; UpdateToolCursor();
+        _spaceDown = false; _middlePanning = false; CanvasViewport.Cursor = null; UpdateToolCursor();
         if (_panStart is not null) { _panStart = null; CanvasViewport.ReleaseMouseCapture(); }
     }
 

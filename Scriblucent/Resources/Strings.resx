@@ -1131,7 +1131,7 @@
   <data name="SketchFit" xml:space="preserve"><value>Fit</value></data>
   <data name="SketchClearMarks" xml:space="preserve"><value>Clear marks</value></data>
   <data name="SketchHelp" xml:space="preserve"><value>Drawing tips</value></data>
-  <data name="SketchInputHint" xml:space="preserve"><value>Shift: constrain · Ctrl+wheel: zoom · Space+drag: pan</value></data>
+  <data name="SketchInputHint" xml:space="preserve"><value>Shift: constrain · Ctrl+wheel: zoom · Space or middle-drag: pan · [ / ]: brush size</value></data>
   <data name="SketchDiscardPrompt" xml:space="preserve"><value>Discard your drawing changes?</value></data>
   <data name="SketchTooLarge" xml:space="preserve"><value>This drawing contains too much editable data. Reduce the image size before painting.</value></data>
   <data name="PaintImage" xml:space="preserve"><value>Paint</value></data>
@@ -1668,4 +1668,9 @@
   <data name="FormulaEdit" xml:space="preserve"><value>Edit formula</value></data>
   <data name="FootnoteEditMenu" xml:space="preserve"><value>Edit footnote</value></data>
   <data name="FootnoteDelete" xml:space="preserve"><value>Delete footnote</value></data>
+  <data name="SketchStrokeEraser" xml:space="preserve"><value>Stroke eraser</value></data>
+  <data name="SketchCanvasSize" xml:space="preserve"><value>Canvas shape</value></data>
+  <data name="SketchPresetLandscape" xml:space="preserve"><value>Landscape</value></data>
+  <data name="SketchPresetSquare" xml:space="preserve"><value>Square</value></data>
+  <data name="SketchPresetPortrait" xml:space="preserve"><value>Portrait</value></data>
 </root>

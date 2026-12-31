@@ -30,30 +30,34 @@
             </Setter>
         </Style>
     </Window.Resources>
-    <controls:OverlayDialogShell x:Name="SketchShell" MaxCardWidth="840">
+    <controls:OverlayDialogShell x:Name="SketchShell" MaxCardWidth="1100">
         <controls:OverlayDialogShell.Body>
             <DockPanel>
             <StackPanel x:Name="SketchHeader" DockPanel.Dock="Top">
-                <Border Style="{StaticResource CommandSurfaceBorderStyle}" Padding="0" Margin="0,0,0,8">
+                <Border Style="{StaticResource CommandSurfaceBorderStyle}" Padding="10,6" Margin="0,0,0,8">
                     <StackPanel>
-                        <WrapPanel x:Name="ToolsPanel"/>
-                        <Border Height="1" Background="{DynamicResource ActionDividerBrush}" Opacity="0.6" Margin="0,8"/>
+                        <WrapPanel x:Name="ToolsPanel" VerticalAlignment="Center"/>
+                        <Border Height="1" Background="{DynamicResource ActionDividerBrush}" Opacity="0.6" Margin="2,6"/>
                         <WrapPanel VerticalAlignment="Center">
-                            <Button x:Name="InkColorButton" Style="{StaticResource QuietWordButtonStyle}" Margin="0,0,8,4" Click="InkColor_Click">
+                            <Button x:Name="InkColorButton" Style="{StaticResource QuietWordButtonStyle}" Padding="8,0,10,0" Margin="2,2,8,2" VerticalAlignment="Center" Click="InkColor_Click">
                                 <StackPanel Orientation="Horizontal"><Border x:Name="CurrentPenColorPreview" Width="16" Height="16" CornerRadius="5" BorderThickness="1" BorderBrush="{DynamicResource ButtonBorder}" Margin="0,0,7,0"/>
                                     <TextBlock Text="{Binding [SketchInkColor], Source={StaticResource Loc}}"/></StackPanel>
                             </Button>
-                            <Button x:Name="BackgroundColorButton" Style="{StaticResource QuietWordButtonStyle}" Margin="0,0,12,4" Click="BackgroundColor_Click">
+                            <Button x:Name="BackgroundColorButton" Style="{StaticResource QuietWordButtonStyle}" Padding="8,0,10,0" Margin="0,2,12,2" VerticalAlignment="Center" Click="BackgroundColor_Click">
                                 <StackPanel Orientation="Horizontal"><Border x:Name="CurrentBackgroundColorPreview" Width="16" Height="16" CornerRadius="5" BorderThickness="1" BorderBrush="{DynamicResource ButtonBorder}" Margin="0,0,7,0"/>
                                     <TextBlock Text="{Binding [SketchBackground], Source={StaticResource Loc}}"/></StackPanel>
                             </Button>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,12,4" Height="32">
+                            <StackPanel Orientation="Horizontal" Margin="0,2,12,2" Height="32" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding [SketchStrokeWidth], Source={StaticResource Loc}}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="13"/>
                                 <Slider x:Name="StrokeWidthSlider" Width="96" Minimum="1" Maximum="28" Value="4" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" ValueChanged="StrokeWidthSlider_ValueChanged"/>
                                 <TextBlock x:Name="StrokeWidthLabel" Text="4" Width="25" Margin="7,0,0,0" Foreground="{DynamicResource TextColor}" VerticalAlignment="Center" FontSize="13"/>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                <Button Content="{Binding [SketchFit], Source={StaticResource Loc}}" Style="{StaticResource QuietWordButtonStyle}" Click="Fit_Click"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,2,2,2" VerticalAlignment="Center">
+                                <ComboBox x:Name="CanvasPresetBox" Style="{StaticResource InsetComboBoxStyle}" Margin="0,0,8,0" MinWidth="92"
+                                          SelectionChanged="CanvasPreset_Changed" VerticalAlignment="Center"
+                                          ToolTip="{Binding [SketchCanvasSize], Source={StaticResource Loc}}"
+                                          AutomationProperties.Name="{Binding [SketchCanvasSize], Source={StaticResource Loc}}"/>
+                                <Button Content="{Binding [SketchFit], Source={StaticResource Loc}}" Style="{StaticResource QuietWordButtonStyle}" VerticalAlignment="Center" Click="Fit_Click"/>
                                 <ComboBox x:Name="ZoomBox" Style="{StaticResource InsetComboBoxStyle}" Margin="6,0,0,0" MinWidth="88" SelectionChanged="Zoom_Changed" VerticalAlignment="Center"/>
                             </StackPanel>
                         </WrapPanel>

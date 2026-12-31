@@ -1130,7 +1130,7 @@
   <data name="SketchFit" xml:space="preserve"><value>Sutalpinti</value></data>
   <data name="SketchClearMarks" xml:space="preserve"><value>Išvalyti potėpius</value></data>
   <data name="SketchHelp" xml:space="preserve"><value>Piešimo patarimai</value></data>
-  <data name="SketchInputHint" xml:space="preserve"><value>Shift: proporcijos · Ctrl+ratukas: mastelis · Tarpas+vilkimas: slinkti</value></data>
+  <data name="SketchInputHint" xml:space="preserve"><value>Shift: proporcijos · Ctrl+ratukas: mastelis · Tarpas arba vid. klavišas: slinkti · [ / ]: dydis</value></data>
   <data name="SketchDiscardPrompt" xml:space="preserve"><value>Atmesti piešinio pakeitimus?</value></data>
   <data name="SketchTooLarge" xml:space="preserve"><value>Piešinyje per daug redaguojamų duomenų. Prieš piešdami sumažinkite paveikslėlį.</value></data>
   <data name="PaintImage" xml:space="preserve"><value>Piešti</value></data>
@@ -1667,4 +1667,9 @@
   <data name="FormulaEdit" xml:space="preserve"><value>Redaguoti formulę</value></data>
   <data name="FootnoteEditMenu" xml:space="preserve"><value>Redaguoti išnašą</value></data>
   <data name="FootnoteDelete" xml:space="preserve"><value>Ištrinti išnašą</value></data>
+  <data name="SketchStrokeEraser" xml:space="preserve"><value>Potėpių trintukas</value></data>
+  <data name="SketchCanvasSize" xml:space="preserve"><value>Drobės forma</value></data>
+  <data name="SketchPresetLandscape" xml:space="preserve"><value>Gulsčias</value></data>
+  <data name="SketchPresetSquare" xml:space="preserve"><value>Kvadratas</value></data>
+  <data name="SketchPresetPortrait" xml:space="preserve"><value>Stačias</value></data>
 </root>
