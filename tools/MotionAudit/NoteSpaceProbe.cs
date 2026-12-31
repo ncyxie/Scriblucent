@@ -51,7 +51,7 @@ internal static partial class Program
         void Space(string step, bool full = false)
         {
             var page = Page(); var (w, left, right, size) = ((double)page["w"]!, (double)page["left"]!, (double)page["right"]!, (double)page["size"]!);
-            var expected = full ? 17.8 : Math.Max(w / 12, (w - 40 * size) / 2);
+            var expected = full ? 17.8 : Math.Max(w / 12, (w - 708) / 2);
             Check(Math.Abs(left - expected) < 1.5 && Math.Abs(left - right) < 0.1, $"{step}: page {w:0}, size {size:0}, space {left:0} on both sides, expected {expected:0}");
         }
         void Wide(double width) { service.Window!.Width = width; Pump(500); }
@@ -95,8 +95,8 @@ internal static partial class Program
             Drag("from it to words after", At(formula, 0.4, 0.5), (At(formula, 1, 0.5).X + 60, At(line, 0, 0.5).Y), "17-25");
             Drag("from it to words before", At(formula, 0.4, 0.5), At(line, 0.02, 0.5), "2-18");
             Drag("inside it", At(formula, 0.2, 0.5), At(formula, 0.8, 0.5), "17-18 mathInline");
-            Drag("over the big one", At("p@1", 0.05, 0.5), At("p@2", 0.05, 0.5), "45-63");
-            Drag("from the big one down", (At("p@2", 0.1, 0.5).X, At(".note-math-block .katex@0", 0, 0.5).Y), At("p@2", 0.1, 0.5), "55-68");
+            Drag("over the big one", At("p@1", 0.05, 0.5), At("p@2", 0.05, 0.5), "45-62");
+            Drag("from the big one down", (At("p@2", 0.1, 0.5).X, At(".note-math-block .katex@0", 0, 0.5).Y), At("p@2", 0.1, 0.5), "55-67");
             Drag("from beside the last one over it", (At(".note-math .katex@2", 1, 0.5).X + 200, At(".note-math .katex@2", 0, 0.5).Y), (At(".note-math .katex@2", 0, 0.5).X - 30, At(".note-math .katex@2", 0, 0.5).Y), "87-88");
             // A click chooses the formula, a second one opens it, and what is chosen can be typed over.
             var middle = At(formula, 0.5, 0.5); Mouse("mousePressed", middle.X, middle.Y, 1); Mouse("mouseReleased", middle.X, middle.Y, 0); Pump(200);
@@ -189,7 +189,7 @@ internal static partial class Program
         Select("redo()"); Front().FlushWebEditor(); Check(Own() == 20, $"redone: {Own()}");
         foreach (var width in new[] { 1500d, 820, 640, 480 }) { Wide(width); Space($"window {width}"); if (width is 1500 or 640) Shot($"3-window-{width}"); }
         Wide(1070);
-        foreach (var size in new[] { 11d, 15, 48 }) { Select("selectAll()"); Call("ApplyWebFontSize", size); Space($"all of it {size}"); }
+        foreach (var size in new[] { 11d, 12, 15, 48 }) { Select("selectAll()"); Call("ApplyWebFontSize", size); Space($"all of it {size}"); if (size == 12) Shot("4a-made-12"); }
         Shot("4-made-48");
         typeof(Scriblucent.NoteEditorWindow).GetField("_isFullWidth", Hidden)!.SetValue(Front(), true); Call("PostWebEditorOptions"); Space("Full width on", full: true); Shot("5-full-width");
         typeof(Scriblucent.NoteEditorWindow).GetField("_isFullWidth", Hidden)!.SetValue(Front(), false); Call("PostWebEditorOptions"); Space("Full width off");
@@ -236,7 +236,7 @@ internal static partial class Program
         var session = service.Window!.Sessions.Single(s => s.Key.Id == broken.Document.Id);
         Require(service.Window.SaveSession(session, false), "Could not save the note only looked at."); Check(broken.Document.FontSize == 36 && broken.Document.Content == before, $"only looked at, it stays as stored: size {broken.Document.FontSize}, {(broken.Document.Content == before ? "same text" : before + " -> " + broken.Document.Content)}");
         Select("setTextSelection(1)"); Type("X"); Require(service.Window.SaveSession(session, false), "Could not save the changed note."); Check(broken.Document.FontSize == 20, $"changed, it is stored with {broken.Document.FontSize}");
-        Check(Math.Abs(broken.Document.PreviewLayoutWidth!.Value - 800) < 1, $"its card breaks lines at {broken.Document.PreviewLayoutWidth:0}, as the page does");
+        Check(Math.Abs(broken.Document.PreviewLayoutWidth!.Value - 708) < 1, $"its card breaks lines at {broken.Document.PreviewLayoutWidth:0}, as the page does");
         Require(bad == 0, $"{bad} things are not as they should be.");
     }
 }

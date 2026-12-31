@@ -483,7 +483,7 @@ public partial class NoteEditorWindow
             // The page's own column and the space beside it (--column and --side in editor.css), so the card breaks its lines alike.
             var width = _webEditor.ActualWidth;
             document.PreviewLayoutWidth = _isFullWidth ? width - 2 * WebEditorLook.TextInset
-                : Math.Min(width - 2 * Math.Max(WebEditorLook.TextInset, width / 12), 40 * _editorFontSize);
+                : Math.Min(width - 2 * Math.Max(WebEditorLook.TextInset, width / 12), 708);
         }
         if (!_protectedWebContent)
         {
