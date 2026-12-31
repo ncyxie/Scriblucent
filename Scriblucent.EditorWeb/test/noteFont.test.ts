@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Editor } from '@tiptap/core';
+import katex from 'katex';
 import { compact } from '../src/compact';
 import { loadDocument } from '../src/documentLoad';
 import { setFontSize, setNoteFont } from '../src/keymap';
-import { insertFormula } from '../src/math';
+import { insertFormula, measureFormula } from '../src/math';
 import { noteFontOf, showNoteFont } from '../src/noteFont';
 import { noteOptions } from '../src/options';
 import { toolbarState } from '../src/state';
@@ -90,4 +91,13 @@ describe("the note's own letters", () => {
     const tr = editor.state.tr; insertFormula(tr, false); editor.view.dispatch(tr);
     expect(editor.state.doc.child(1).lastChild!.marks[0].attrs.fontSize).toBe('20px');
   });
+});
+
+it('a formula in a line knows how far it reaches above and below it', () => {
+  const drawn = document.createElement('span');
+  drawn.innerHTML = katex.renderToString('\\frac{a^2}{\\sqrt{b}} + x', { output: 'html' });
+  measureFormula(drawn);
+  // More than the line's own 0.903em and 0.272em (editor.css).
+  expect(parseFloat(drawn.style.getPropertyValue('--above'))).toBeGreaterThan(0.95);
+  expect(parseFloat(drawn.style.getPropertyValue('--below'))).toBeGreaterThan(0.45);
 });

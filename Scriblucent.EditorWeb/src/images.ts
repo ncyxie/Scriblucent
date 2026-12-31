@@ -8,14 +8,15 @@ import { MediaOrigin, imageCommand, requestCaption, targetImageContext, validate
 /** The picture node: an inline atom whose wrap mode decides how text flows around it.
  * pictures.ts has its commands, pictureView.ts its look, pictureGesture.ts moving and resizing. */
 
-/** Pictures inside a text selection are tinted, as text is. */
+/** Pictures and formulas inside a text selection are tinted, as text is. */
+const Tint: Record<string, string> = { image: 'picture-in-selection', mathInline: 'formula-in-selection', mathBlock: 'formula-in-selection' };
 function pictureSelection(state: EditorState) {
   const { selection, doc } = state;
-  if (selection.empty || selection instanceof NodeSelection && selection.node.type.name === 'image') return DecorationSet.empty;
+  if (selection.empty || selection instanceof NodeSelection && selection.node.type.name in Tint) return DecorationSet.empty;
   const selected: Decoration[] = [];
   for (const { $from, $to } of selection.ranges) doc.nodesBetween($from.pos, $to.pos, (node, pos) => {
-    if (node.type.name === 'image' && pos >= $from.pos && pos + node.nodeSize <= $to.pos)
-      selected.push(Decoration.node(pos, pos + node.nodeSize, { class: 'picture-in-selection' }));
+    if (node.type.name in Tint && pos >= $from.pos && pos + node.nodeSize <= $to.pos)
+      selected.push(Decoration.node(pos, pos + node.nodeSize, { class: Tint[node.type.name] }));
   });
   return DecorationSet.create(doc, selected);
 }

@@ -421,8 +421,14 @@ body.read-only::before {
 .note-math { cursor: default; border-radius: 4px; }
 .note-math-inline { padding: 0 1px; }
 .note-math-block { display: block; margin: 0.4em 0; padding: 0.3em 0.5em; text-align: center; overflow-x: auto; overflow-y: hidden; }
-.note-math:hover { background: var(--menu-hover, rgba(127, 127, 127, 0.12)); }
-.note-math.selected { box-shadow: var(--chosen); }
+/* Its letters' own line (0.903em up, 0.272em down) and what reaches out of it; room beside it that moves nothing. */
+.note-math-inline .katex { padding: calc(max(0px, var(--above) - 0.903em) + 1px) 2px calc(max(0px, var(--below) - 0.272em) + 1px); margin: 0 -2px; border-radius: 4px; }
+:is(.note-math-block, .note-math:not(:has(.katex))):hover, .note-math-inline:hover .katex { background: var(--menu-hover, rgba(127, 127, 127, 0.12)); }
+:is(.note-math-block, .note-math:not(:has(.katex))).selected, .note-math-inline.selected .katex { box-shadow: var(--chosen); }
+/* In a selection a formula is coloured as one piece, not by the pieces it is drawn with. */
+.note-math ::selection { background: transparent; }
+.note-math-block.formula-in-selection, .note-math-inline.formula-in-selection :is(.katex, .empty, .error) { background: var(--selection); }
+.note-math-inline.formula-in-selection .katex { padding-inline: 1px; margin-inline: -1px; border-radius: 0; }
 .note-math-rendered.empty, .note-math-rendered.error { color: var(--text-secondary, inherit); font-style: italic; }
 .note-math-rendered .katex-display { margin: 0; }
 .note-math-source {

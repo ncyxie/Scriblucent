@@ -174,6 +174,19 @@ export function insertFormula(tr: Transaction, block: boolean): boolean {
   return true;
 }
 
+/** How far a formula in a line reaches above and below it, as KaTeX worked it out: its frame goes round all
+ * of it (editor.css), while the text's own line, which is all an inline element covers, is lower than a fraction. */
+export function measureFormula(rendered: HTMLElement) {
+  let above = 0, below = 0;
+  for (const strut of rendered.querySelectorAll<HTMLElement>('.katex-base > .katex-strut')) {
+    const depth = -(parseFloat(strut.style.verticalAlign) || 0);
+    above = Math.max(above, (parseFloat(strut.style.height) || 0) - depth);
+    below = Math.max(below, depth);
+  }
+  rendered.style.setProperty('--above', `${above}em`);
+  rendered.style.setProperty('--below', `${below}em`);
+}
+
 class MathView implements NodeView {
   dom: HTMLElement;
   private readonly rendered: HTMLElement;
@@ -213,6 +226,7 @@ class MathView implements NodeView {
       if (!katex || String(this.node.attrs.latex ?? '') !== latex) return;
       try {
         katex.render(latex, this.rendered, { displayMode: this.block, throwOnError: false, output: 'html', strict: 'ignore', trust: false });
+        if (!this.block) measureFormula(this.rendered);
         this.rendered.classList.remove('error');
       } catch {
         this.rendered.textContent = latex;
