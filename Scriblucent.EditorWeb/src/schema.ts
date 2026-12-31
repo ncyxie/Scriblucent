@@ -38,7 +38,7 @@ export const NoteFormat = Extension.create({
       {
         types: ['paragraph', 'heading', 'toggleTitle'],
         attributes: {
-          emptyMarks: { default: null, parseHTML: () => null, renderHTML: () => ({}) },
+          emptyMarks: { default: null, keepOnSplit: false, parseHTML: () => null, renderHTML: () => ({}) },
           // A multiple of the font's own line (1, 1.15, 1.5, 2), as the WPF editor's spacing.
           // CSS scales it per run, so the largest text sets the line, as MaxHeight did.
           lineHeight: {

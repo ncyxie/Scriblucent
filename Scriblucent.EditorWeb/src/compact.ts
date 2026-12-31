@@ -13,7 +13,8 @@ export function compact(node: PMNode): JSONContent {
   const known = made.get(node);
   if (known) return known;
   const out: JSONContent = { type: node.type.name };
-  const attrs = withoutDefaults(node.attrs, node.type.spec.attrs);
+  // The letters of an empty line mean nothing once there are words on it.
+  const attrs = withoutDefaults(node.attrs.emptyMarks && node.content.size ? { ...node.attrs, emptyMarks: null } : node.attrs, node.type.spec.attrs);
   if (attrs) out.attrs = attrs;
   if (node.isText) out.text = node.text;
   if (node.marks.length)

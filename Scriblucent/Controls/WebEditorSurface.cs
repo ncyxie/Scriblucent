@@ -17,7 +17,7 @@ namespace Scriblucent.Controls;
 
 /// <summary>The latest document the page reported, kept in C# so synchronous callers
 /// (dirty checks, workspace capture) never wait on the browser.</summary>
-internal sealed record WebEditorSnapshot(long Version, string Content, bool HasFiles, JsonArray? PictureLayout = null)
+internal sealed record WebEditorSnapshot(long Version, string Content, bool HasFiles, JsonArray? PictureLayout = null, string? FontFamily = null, double? FontSize = null)
 {
     // Asked for rarely, while a report arrives after every pause in typing.
     internal string PlainText => ScribDocText.Plain(ScribDoc.Parse(Content));
@@ -619,7 +619,8 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
             if (ScribDoc.Text(message["type"]) != PageMessage.Snapshot || !root.TryGetProperty("doc", out var doc) || doc.ValueKind != JsonValueKind.Object) return new(message, null, []);
             var content = ScribDoc.Serialize(doc);
             var files = ScribDocFiles.MayHave(content) ? ScribDocFiles.FileNames(JsonObject.Create(doc)!) : [];
-            return new(message, new WebEditorSnapshot((long)(ScribDoc.Number(message["version"]) ?? 0), content, files.Count > 0, message["pictureLayout"] as JsonArray), files);
+            return new(message, new WebEditorSnapshot((long)(ScribDoc.Number(message["version"]) ?? 0), content, files.Count > 0, message["pictureLayout"] as JsonArray,
+                ScribDoc.Text(message["fontFamily"]), ScribDoc.Number(message["fontSize"])), files);
         }
         // Thrown on from a long report it would end the app, with every open note. The page keeps
         // its text, and whoever waits for the report gives up when its time is over.

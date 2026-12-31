@@ -90,7 +90,9 @@ export const isSlashMenuOpen = () => openMenu.open;
 
 function choose(view: EditorView, state: SlashState, item: Item) {
   const tr = view.state.tr.setMeta(SlashKey, Closed);
-  tr.delete(state.from, view.state.selection.head);
+  // A formula takes the size of the words it stands among, also where it is first on its line.
+  const { storedMarks, selection } = view.state, marks = storedMarks ?? selection.$from.marks();
+  tr.delete(state.from, selection.head).setStoredMarks(marks);
   if (item.id === 'link') {
     view.dispatch(tr);
     sendLinkRequest();

@@ -658,7 +658,7 @@ namespace Scriblucent
             var read = NoteContentReader.Read(document);
             if (read.Document is null) { ShowStatusIndicator(LocalizationService.GetString("WebEditorUnsupportedReplacement")); return false; }
             NotePackageMedia.Materialize(document, WebEditorHost.MediaDirectory);
-            if (!ApplyWebEditorContent(document.Content, document.ContentFormat, document.Images)) return false;
+            if (!ApplyWebEditorContent(document.Content, document.ContentFormat, document.Images, document)) return false;
             Bar.TitleBox.Text = document.Title;
             Bar.SetTags(document.Tags);
             _editorFontFamily = CreateEditorFontFamily(document.FontFamily);

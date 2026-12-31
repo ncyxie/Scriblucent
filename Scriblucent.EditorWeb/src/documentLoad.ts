@@ -4,6 +4,7 @@ import { EditorState, NodeSelection, Plugin, Selection } from '@tiptap/pm/state'
 import { validatedDocument } from './documentValidation';
 import { clearFind } from './find';
 import { noteOptions } from './options';
+import { givenFont, showNoteFont } from './noteFont';
 import { resetPictureInteractions } from './pictureView';
 import { resetSpelling } from './spell';
 
@@ -21,6 +22,7 @@ export function loadDocument(editor: Editor, content: JSONContent, beforeInstall
   const storedMarks = block.content.size === 0 && block.attrs.emptyMarks
     ? block.attrs.emptyMarks.map((mark: unknown) => editor.schema.markFromJSON(mark)) : null;
   beforeInstall?.();
+  showNoteFont(givenFont(doc));
   editor.view.updateState(EditorState.create({ schema: editor.schema, doc, plugins: editor.state.plugins, selection, storedMarks }));
 }
 

@@ -3,6 +3,7 @@ import { closeHistory } from '@tiptap/pm/history';
 import type { Transaction } from '@tiptap/pm/state';
 import { AddMarkStep, AddNodeMarkStep, AttrStep, RemoveMarkStep, RemoveNodeMarkStep, ReplaceAroundStep } from '@tiptap/pm/transform';
 import { FormatStep } from './bulkFormat';
+import { NoteFontStep } from './noteFont';
 import { FormattingStep, sameStructure } from './paragraphs';
 
 declare module '@tiptap/core' {
@@ -10,7 +11,7 @@ declare module '@tiptap/core' {
 }
 
 const markOrAttr = (step: unknown) =>
-  step instanceof FormatStep || step instanceof AddMarkStep || step instanceof RemoveMarkStep || step instanceof AttrStep
+  step instanceof FormatStep || step instanceof AddMarkStep || step instanceof RemoveMarkStep || step instanceof AttrStep || step instanceof NoteFontStep
   || step instanceof AddNodeMarkStep || step instanceof RemoveNodeMarkStep;
 
 /** Formatting, alignment, spacing, indent and list edits, as opposed to typing. */

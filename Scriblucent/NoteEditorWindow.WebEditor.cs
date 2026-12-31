@@ -33,6 +33,7 @@ public partial class NoteEditorWindow
     // The owner chose to open an old note with simplified formatting; a retry reads it the same way.
     private bool _webDocumentSimplified;
     private string? _webContentBaseline;
+    private (WebEditorSnapshot Page, FontFamily Family, double Size)? _webFontAsOpened;
     private string? _webContentBeforePictureConversion;
     private bool _protectedWebContent;
     private bool _isFlushingWebEditor;
@@ -57,6 +58,7 @@ public partial class NoteEditorWindow
         _protectedWebContent = false;
         _webEditorFailed = false;
         _webContentBaseline = null;
+        _webFontAsOpened = null;
         _webContentBeforePictureConversion = null;
         _webToolbarState = null;
         RecoveryPanel.Visibility = Visibility.Collapsed;
@@ -191,6 +193,7 @@ public partial class NoteEditorWindow
         _webEditor.SnapshotAccepted += snapshot =>
         {
             if (snapshot.Version == 0 && _webContentBeforePictureConversion is not null) _webContentBaseline = snapshot.Content;
+            FollowNoteFont(snapshot);
             OnWebEditorChanged(snapshot.Version);
             if (_currentDocument is { } written) EmbeddedNotes.Tell(written.Id);
             if (_noteAudioSource is { } source && !snapshot.Content.Contains("\"src\":\"" + source + "\"", StringComparison.Ordinal)) { _noteAudio?.Stop(); _noteAudioSource = null; }
@@ -372,6 +375,22 @@ public partial class NoteEditorWindow
 
     private void OnWebCultureChanged(object? sender, EventArgs e) { PostWebEditorOptions(); ShowConvert(); }
 
+    /// <summary>The note's own font and size are part of the page's document: they follow the text and
+    /// its undo. Only looking at a note takes nothing over, nor does undoing every change: it stays as saved.</summary>
+    private void FollowNoteFont(WebEditorSnapshot snapshot)
+    {
+        if (_protectedWebContent) return;
+        if (snapshot.Version == 0) { _webFontAsOpened = (snapshot, _editorFontFamily, _editorFontSize); return; }
+        if (_webFontAsOpened is { Page: var opened } saved && snapshot.FontSize == opened.FontSize && snapshot.FontFamily == opened.FontFamily && snapshot.Content == opened.Content)
+        {
+            (_editorFontFamily, _editorFontSize) = (saved.Family, saved.Size);
+            return;
+        }
+        if (snapshot.FontSize is { } size) _editorFontSize = NormalizeEditorFontSize(size);
+        if (snapshot.FontFamily is { Length: > 0 } family && family != GetPrimaryFontFamily(_editorFontFamily.Source))
+            _editorFontFamily = CreateEditorFontFamily(family);
+    }
+
     /// <summary>A newer page version is an edit, whether it arrives as a change report or
     /// inside a document snapshot (a hidden tab's report can trail its snapshot).</summary>
     private void OnWebEditorChanged(long version)
@@ -461,9 +480,10 @@ public partial class NoteEditorWindow
         document.SpellCheckLanguages = _chosenLanguages;
         if (_webEditor is { ActualWidth: > 100 })
         {
-            var page = _webEditor.ActualWidth - 2 * WebEditorLook.TextInset;
-            // The page's own column (--column in editor.css), so the card breaks its lines alike.
-            document.PreviewLayoutWidth = _isFullWidth ? page : Math.Min(page, 40 * _editorFontSize);
+            // The page's own column and the space beside it (--column and --side in editor.css), so the card breaks its lines alike.
+            var width = _webEditor.ActualWidth;
+            document.PreviewLayoutWidth = _isFullWidth ? width - 2 * WebEditorLook.TextInset
+                : Math.Min(width - 2 * Math.Max(WebEditorLook.TextInset, width / 12), 40 * _editorFontSize);
         }
         if (!_protectedWebContent)
         {
@@ -603,35 +623,15 @@ public partial class NoteEditorWindow
         return new EditorTypographyState(family, size, WebStateFlag("mixedFontFamily"), WebStateFlag("mixedFontSize"));
     }
 
-    /// <summary>In an empty note a font choice sets the note's own font, as before; otherwise it
-    /// formats the selection (or is held at the caret for the next characters).</summary>
     private void ApplyWebFontFamily(string fontName)
     {
-        if (WebStateFlag("docEmpty"))
-        {
-            _editorFontFamily = CreateEditorFontFamily(fontName);
-            PostWebEditorOptions();
-            NotifyEdited();
-        }
-        else
-        {
-            SendWebEditorCommand(EditorCommand.FontFamily, new JsonObject { ["value"] = GetPrimaryFontFamily(fontName) });
-        }
+        SendWebEditorCommand(EditorCommand.FontFamily, new JsonObject { ["value"] = GetPrimaryFontFamily(fontName) });
         UpdateFontButtonText();
     }
 
     private void ApplyWebFontSize(double size)
     {
-        if (WebStateFlag("docEmpty"))
-        {
-            _editorFontSize = size;
-            PostWebEditorOptions();
-            NotifyEdited();
-        }
-        else
-        {
-            SendWebEditorCommand(EditorCommand.FontSize, new JsonObject { ["value"] = size });
-        }
+        SendWebEditorCommand(EditorCommand.FontSize, new JsonObject { ["value"] = size });
         UpdateFontButtonText();
     }
 
@@ -646,7 +646,7 @@ public partial class NoteEditorWindow
 
     /// <summary>The note's text replaced in the page as one undoable step (history restore,
     /// opening a file, clearing). Unsupported legacy content leaves the current note unchanged.</summary>
-    private bool ApplyWebEditorContent(string? content, string? format, IReadOnlyList<NoteImageAttachment>? images = null)
+    private bool ApplyWebEditorContent(string? content, string? format, IReadOnlyList<NoteImageAttachment>? images = null, NoteDocument? font = null)
     {
         if (_isWebEditorLoading || _webEditor is not { IsReady: true, Mirror: not null })
         {
@@ -662,7 +662,8 @@ public partial class NoteEditorWindow
         }
         _webEditor!.RetainMedia(result.Document);
         if (result.Media is not null || images is not null) ScribDocImages.Materialize(result.Document, result.Media ?? images!, WebEditorHost.MediaDirectory);
-        SendWebEditorCommand(EditorCommand.ReplaceDocument, new JsonObject { ["doc"] = result.Document });
+        SendWebEditorCommand(EditorCommand.ReplaceDocument, new JsonObject { ["doc"] = result.Document,
+            ["font"] = font is null ? null : new JsonObject { ["fontFamily"] = GetPrimaryFontFamily(font.FontFamily), ["fontSize"] = NormalizeEditorFontSize(font.FontSize) } });
         return true;
     }
 

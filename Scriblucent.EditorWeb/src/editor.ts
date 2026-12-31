@@ -4,7 +4,8 @@ import { EditorState, Selection, TextSelection, type SelectionBookmark } from '@
 import { compact } from './compact';
 import { validatedDocument } from './documentValidation';
 import { NoteRuleSettings, noteExtensions } from './extensions';
-import { clearFormatting, setFontSize } from './keymap';
+import { clearFormatting, setFontSize, setNoteFont } from './keymap';
+import { followText, givenFont, noteFontOf, NoteFontStep, showNoteFont, type NoteFont } from './noteFont';
 import { noteOptions, onFontLineRequest, setFontLines, type EditorOptions } from './options';
 import { FormattingStep, rescaleIndents, setLineSpacing, withNoteLineSpacing } from './paragraphs';
 import { applyList, changeListLevel, normalizeLists, pasteListText, refreshListLayout, removeLists, runListEdit, setNumbering, toggleCheckbox, withFreshListIds, type ListKind } from './lists';
@@ -213,6 +214,7 @@ function createEditor(doc: JSONContent | undefined): Editor {
       if (transaction.docChanged) for (const [id, bookmark] of insertionBookmarks) insertionBookmarks.set(id, bookmark.map(transaction.mapping));
       if (!loading && transaction.docChanged && !transaction.getMeta('noteLoad')) documentChanged();
       if (transaction.docChanged) refreshFindHighlights(editor);
+      if (transaction.steps.some(step => step instanceof NoteFontStep)) relayout();
       queueSelectionState();
     },
     onBlur: () => {
@@ -259,7 +261,7 @@ function scheduleCounts() {
 
 function snapshot() {
   reportedVersion = version;
-  return { type: 'snapshot' as const, version, doc: compact(editor.state.doc), pictureLayout: pictureLayout(editor) };
+  return { type: 'snapshot' as const, version, doc: compact(editor.state.doc), fontSize: noteOptions.fontSize, fontFamily: noteOptions.fontFamily, pictureLayout: pictureLayout(editor) };
 }
 
 function sendSnapshot(replyTo?: number) {
@@ -288,13 +290,12 @@ function applyOptions(options: EditorOptions) {
   if (options.fontLines) setFontLines(options.fontLines);
   const root = document.documentElement.style;
   for (const [name, value] of Object.entries(options.theme ?? {})) root.setProperty(`--${name}`, value);
-  root.setProperty('--note-font', `"${noteOptions.fontFamily}", "Note emoji", "Segoe UI Symbol", sans-serif`);
-  root.setProperty('--note-size', `${noteOptions.fontSize}px`);
-  root.setProperty('--note-line', String(noteOptions.lineSpacing));
+  // The open note knows its own letters; the app hears of a change in them a moment later.
+  showNoteFont(editor && !loading ? noteFontOf(editor.state) : {});
   root.setProperty('--note-zoom', String(noteOptions.zoom));
   root.setProperty('--indent', `${Math.max(24, noteOptions.indentSize)}px`);
   root.setProperty('--lh', String(noteOptions.lineSpacingMultiplier));
-  root.setProperty('--column', noteOptions.fullWidth ? '100vw' : null);
+  root.setProperty('--side', noteOptions.fullWidth ? 'var(--padding-x)' : null);
   document.body.classList.toggle('reduced-motion', noteOptions.reducedMotion === true);
   document.body.classList.toggle('read-only', noteOptions.readOnly);
   document.body.classList.toggle('no-pointer-light', !noteOptions.pointerLight);
@@ -302,13 +303,18 @@ function applyOptions(options: EditorOptions) {
   scrollbars.refresh();
   if (contextChanged) document.dispatchEvent(new Event('note-options'));
   if (editor && !loading) {
-    refreshPictures(editor);
-    refreshTables(editor);
+    relayout();
     scheduleCounts();
-    refreshListLayout();
     if (noteOptions.spellCheck !== spelling) resetSpelling(editor, noteOptions.spellCheck);
     else relayoutSpelling(editor);
   }
+}
+
+/** What was measured in the note's letters and width is measured again. */
+function relayout() {
+  refreshPictures(editor);
+  refreshTables(editor);
+  refreshListLayout();
 }
 
 /** Formatting from the toolbar; it is its own undo step (undoSteps.ts). */
@@ -317,10 +323,11 @@ function formatting() {
 }
 
 /** Replaces the whole note as one undoable step (history restore, opening a file, clearing). */
-function replaceDocument(doc: JSONContent | null) {
+function replaceDocument(doc: JSONContent | null, font: NoteFont) {
   const content = doc ? validatedDocument(editor.schema, doc).content : editor.schema.topNodeType.createAndFill()!.content;
   insertionBookmarks.clear();
   const tr = editor.state.tr.replaceWith(0, editor.state.doc.content.size, content);
+  followText(editor.state, tr, font);
   editor.view.dispatch(tr.setMeta(FormattingStep, true).scrollIntoView());
   editor.commands.focus('start');
 }
@@ -374,7 +381,7 @@ function runCommand(name: Command, args: Record<string, unknown>) {
     case 'undo': editor.chain().focus().undo().run(); break;
     case 'redo': editor.chain().focus().redo().run(); break;
     case 'selectAll': editor.chain().focus().selectAll().run(); break;
-    case 'fontFamily': value ? formatting().setFontFamily(value).run() : formatting().unsetFontFamily().run(); break;
+    case 'fontFamily': value ? setNoteFont(editor, { fontFamily: value }) : formatting().unsetFontFamily().run(); break;
     case 'fontSize': value ? setFontSize(editor, Number(value)) : formatting().unsetFontSize().run(); break;
     case 'color': value ? formatting().setColor(value).run() : formatting().unsetColor().run(); break;
     case 'highlight': value ? formatting().setHighlight({ color: value }).run() : formatting().unsetHighlight().run(); break;
@@ -410,7 +417,7 @@ function runCommand(name: Command, args: Record<string, unknown>) {
     }
     case 'setLink': setLink(editor, String(args.href ?? ''), String(args.label ?? '')); break;
     case 'removeLink': removeLink(editor); editor.commands.focus(); break;
-    case 'replaceDocument': replaceDocument((args.doc as JSONContent | undefined) ?? null); break;
+    case 'replaceDocument': replaceDocument((args.doc as JSONContent | undefined) ?? null, (args.font as NoteFont | undefined) ?? {}); break;
     case 'cutSelection':
       if (version === args.version && args.selection && editor.state.selection.eq(Selection.fromJSON(editor.state.doc, args.selection))) {
         if (!clearCellSelection(editor)) editor.chain().focus().deleteSelection().run();
@@ -537,6 +544,7 @@ function receive(message: HostMessage) {
         const tr = EditorState.create({ schema: editor.schema, doc: validatedDocument(editor.schema, message.doc) }).tr;
         normalizeLists(tr.doc, tr);
         whole = tr.doc;
+        if (showNoteFont(givenFont(whole))) refreshListLayout();
       } else {
         loadDocument(editor, message.doc, () => applyOptions(message.options));
         resetScroll();

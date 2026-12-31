@@ -152,7 +152,7 @@ export function insertFormula(tr: Transaction, block: boolean): boolean {
   const node = type.create({ latex: '' });
   if (!block) {
     const at = tr.selection.from;
-    tr.replaceSelectionWith(node, false);
+    tr.replaceSelectionWith(node);
     tr.setSelection(NodeSelection.create(tr.doc, at));
     pendingEdit = at;
     return true;

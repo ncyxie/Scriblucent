@@ -26,7 +26,7 @@ describe('prepared document loading', () => {
     expect(toolbarState(editor).fontSize).toBe('32px');
     clearFormatting(editor);
     expect(editor.state.doc.firstChild?.attrs.emptyMarks).toBeNull();
-    expect(toolbarState(editor).fontSize).toBeNull();
+    expect(toolbarState(editor).fontSize).toBe('14px');
   });
   it('keeps the prepared view and schema while resetting history, selection and stored marks', () => {
     editor = makeEditor(doc(p(t('previous'))));

@@ -1,5 +1,6 @@
 import { Extension, type Editor } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
+import { followText, isBlank, type NoteFont } from './noteFont';
 import { WordFontSizes, indentTabCount, noteOptions, sizeOf } from './options';
 import { changeBlocks, indentBlocks, wholeBlocksSelected } from './paragraphs';
 import { itemAt, listTab } from './lists';
@@ -17,7 +18,22 @@ export function currentFontSize(editor: Editor): number {
 
 export function setFontSize(editor: Editor, size: number) {
   const clamped = Math.min(300, Math.max(1, Math.round(size * 100) / 100));
-  return editor.chain().focus().setFontSize(`${clamped}px`).run();
+  return setNoteFont(editor, { fontSize: clamped });
+}
+
+/** A size or font for the selected text; for the whole note when there is no text yet. */
+export function setNoteFont(editor: Editor, font: NoteFont) {
+  const chain = editor.chain().focus();
+  if (!isBlank(editor.state.doc))
+    return chain.setMark('textStyle', font.fontSize ? { fontSize: `${font.fontSize}px` } : { ...font }).command(({ tr }) => { if (tr.docChanged) followText(editor.state, tr); return true; }).run();
+  return chain.command(({ tr, state }) => {
+    // The first words are typed in the note's own letters; a colour or bold chosen for them stays.
+    const waiting = (tr.storedMarks ?? state.storedMarks)?.map(mark =>
+      mark.type.name === 'textStyle' ? mark.type.create({ ...mark.attrs, ...Object.fromEntries(Object.keys(font).map(name => [name, null])) }) : mark);
+    followText(editor.state, tr, font);
+    tr.setStoredMarks(waiting ?? null);
+    return true;
+  }).run();
 }
 
 /** Clear formatting: marks and alignment go, and the paragraphs return to Normal. */

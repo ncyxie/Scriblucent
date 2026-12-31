@@ -16,7 +16,7 @@ export interface ToolbarState {
   fontFamily: string | null; fontSize: string | null; mixedFontFamily: boolean; mixedFontSize: boolean; lineSpacing: number;
   color: string | null; highlight: string | null; hasFormatting: boolean;
   align: string | null; list: string | null; inTable: boolean; linkHref: string | null;
-  empty: boolean; docEmpty: boolean; selectionText: string | null; canUndo: boolean; canRedo: boolean;
+  empty: boolean; selectionText: string | null; canUndo: boolean; canRedo: boolean;
   hasList: boolean; listStyle: string | null; mixedList: boolean; allChecklist: boolean; canIndent: boolean;
   numbered: boolean; canRestart: boolean; canContinue: boolean; currentNumber: number | null;
   blockType: string | null;
@@ -45,8 +45,8 @@ export function toolbarState(editor: Editor): ToolbarState {
     if (effectiveBold(state, marks, pos)) names.add('bold'); else names.delete('bold');
     for (const name of ToggleMarks) if (!names.has(name)) all[name] = false;
     const style = marks.find(mark => mark.type.name === 'textStyle')?.attrs;
-    const nextFamily = (style?.fontFamily as string | undefined) ?? null;
-    const nextSize = (style?.fontSize as string | undefined) ?? null;
+    const nextFamily = (style?.fontFamily as string | undefined) ?? noteOptions.fontFamily;
+    const nextSize = (style?.fontSize as string | undefined) ?? `${noteOptions.fontSize}px`;
     if (family === undefined) family = nextFamily; else if (family !== nextFamily) mixedFamily = true;
     if (size === undefined) size = nextSize; else if (size !== nextSize) mixedSize = true;
     if (!seen) {
@@ -94,7 +94,6 @@ export function toolbarState(editor: Editor): ToolbarState {
     color, highlight, hasFormatting, align, list, inTable, image: imageState(editor),
     linkHref: (editor.getAttributes('link').href as string | undefined) ?? null,
     empty, selectionText,
-    docEmpty: doc.childCount === 1 && doc.firstChild!.isTextblock && doc.firstChild!.content.size === 0,
     canUndo: undoDepth(state) > 0, canRedo: redoDepth(state) > 0,
     ...listState(state),
     table: tableState(state),

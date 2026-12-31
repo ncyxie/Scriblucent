@@ -85,6 +85,12 @@ function addMark({ tr }: CommandProps, type: MarkType, attributes: Record<string
   reformat(tr, {
     marks: (node, parent) => (parent.type.allowsMarkType(type)
       ? type.create({ ...node.marks.find(mark => mark.type === type)?.attrs, ...attributes }).addToSet(node.marks) : node.marks),
+    // An empty line among the words takes their letters too, and so their height.
+    attrs: block => {
+      if (type.name !== 'textStyle' || block.attrs.emptyMarks === undefined || block.content.size) return null;
+      const marks = ((block.attrs.emptyMarks ?? []) as unknown[]).map(mark => tr.doc.type.schema.markFromJSON(mark));
+      return { emptyMarks: type.create({ ...marks.find(mark => mark.type === type)?.attrs, ...attributes }).addToSet(marks).map(mark => mark.toJSON()) };
+    },
   });
 }
 

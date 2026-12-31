@@ -1,6 +1,7 @@
 import type { NodeViewRenderer } from '@tiptap/core';
 import { DOMSerializer, type DOMOutputSpec, type Node as PMNode } from '@tiptap/pm/model';
 import type { ViewMutationRecord } from '@tiptap/pm/view';
+import { lineFont } from './lineFont';
 import { fontLineVariable } from './options';
 
 type Attributes = Record<string, string>;
@@ -59,13 +60,14 @@ export function patchingView(decorate?: Decorate): NodeViewRenderer {
   };
 }
 
-const emptyFormats = new WeakMap<HTMLElement, unknown>();
+const shownFonts = new WeakMap<HTMLElement, string>();
 export const patchingBlockView = patchingView((node, element) => {
   // Empty legacy paragraphs have typing formatting even though they contain no text run.
   const empty = node.content.size === 0 ? node.attrs.emptyMarks as { type: string; attrs?: Record<string, string> }[] | null : null;
-  if (!empty && !emptyFormats.has(element) || emptyFormats.get(element) === empty) return;
-  if (empty) emptyFormats.set(element, empty); else emptyFormats.delete(element);
-  const style = empty?.find(mark => mark.type === 'textStyle')?.attrs;
+  const style = empty ? empty.find(mark => mark.type === 'textStyle')?.attrs : lineFont(node);
+  const shown = empty || style ? JSON.stringify([empty, style?.fontSize, style?.fontFamily]) : undefined;
+  if (shownFonts.get(element) === shown) return;
+  if (shown) shownFonts.set(element, shown); else shownFonts.delete(element);
   element.style.fontFamily = style?.fontFamily ?? '';
   element.style.fontSize = style?.fontSize ?? '';
   element.style.fontWeight = empty?.some(mark => mark.type === 'bold') ? 'bold' : '';
