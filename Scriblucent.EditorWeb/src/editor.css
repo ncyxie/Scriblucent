@@ -87,33 +87,76 @@ html, body {
 .picture-in-selection .picture-chrome { background: var(--selection); }
 .picture-in-selection .picture-caption { background: var(--selection); color: var(--foreground); border-radius: 3px; }
 .picture-actions {
-  position: fixed; z-index: 20; display: flex; gap: 0; padding: 0;
-  border: 0; border-radius: 10px;
-  background: linear-gradient(var(--action-top,var(--menu-background)),var(--action-body,var(--menu-background)) 42%,var(--action-bottom,var(--menu-background)));
-  color: var(--action-foreground,var(--menu-foreground)); box-shadow: inset 0 1px var(--action-edge,transparent),0 2px 5px rgba(0,0,0,.09);
-  user-select: none; animation: picture-actions-enter 150ms cubic-bezier(.215,.61,.355,1);
+  position: fixed; z-index: 20; display: flex; gap: 3px; padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--menu-border, rgba(127, 127, 127, 0.25)) 75%, transparent);
+  border-radius: 13px;
+  background: linear-gradient(var(--menu-top, var(--menu-background)), var(--menu-body, var(--menu-background)) 42%, var(--menu-bottom, var(--menu-background)));
+  color: var(--action-foreground, var(--menu-foreground));
+  box-shadow:
+    inset 0 1px var(--menu-edge, transparent),
+    inset 0 -1px var(--action-edge-bottom, rgba(0, 0, 0, 0.06)),
+    0 2px 5px rgba(18, 24, 48, 0.10),
+    0 8px 20px rgba(18, 24, 48, 0.14);
+  user-select: none;
+  animation: picture-actions-enter 150ms cubic-bezier(.215, .61, .355, 1);
 }
 .picture-actions[hidden] { display: none; }
 .picture-actions button {
-  position: relative; width: 32px; height: 32px; border: 0; border-radius: 0;
-  display: grid; place-items: center; padding: 8px; background: transparent; color: inherit; cursor: pointer;
-  transition: background-color 180ms ease-out, color 180ms ease-out, transform 140ms cubic-bezier(.215,.61,.355,1);
+  position: relative; width: 32px; height: 32px; border: 0; border-radius: 9px;
+  display: grid; place-items: center; padding: 8px;
+  background: linear-gradient(var(--action-top, var(--menu-background)), var(--action-body, var(--menu-background)) 42%, var(--action-bottom, var(--menu-background)));
+  color: inherit; cursor: pointer;
+  box-shadow:
+    inset 0 1px var(--action-edge, transparent),
+    inset 0 -1px var(--action-edge-bottom, rgba(0, 0, 0, 0.08)),
+    0 1px 2px rgba(18, 24, 48, 0.09);
+  transition: background 180ms ease-out, color 180ms ease-out, transform 140ms cubic-bezier(.215, .61, .355, 1), box-shadow 160ms ease-out;
 }
-.picture-actions button:first-child { border-radius: 10px 0 0 10px; }
-.picture-actions button:last-child { border-radius: 0 10px 10px 0; }
-.picture-actions [aria-pressed="true"] { color: var(--action-active,var(--link)); background: linear-gradient(var(--action-active-top,var(--selection)),var(--action-active-body,var(--selection)) 42%,var(--action-active-bottom,var(--selection))); box-shadow: inset 0 0 0 2px var(--action-active-edge,var(--rim-body)); }
-.picture-actions button:hover { background: var(--menu-hover); }
-.picture-actions button:active { background: var(--action-pressed,var(--menu-hover)); transform: translateY(1px) scale(.985); }
+.picture-actions [aria-pressed="true"] {
+  color: var(--action-active, var(--link));
+  background: linear-gradient(var(--action-active-top, var(--selection)), var(--action-active-body, var(--selection)) 42%, var(--action-active-bottom, var(--selection)));
+  box-shadow:
+    inset 0 1px var(--action-active-edge-top, rgba(255, 255, 255, 0.45)),
+    inset 0 -1px var(--action-active-edge-bottom, rgba(46, 63, 168, 0.22)),
+    inset 0 0 0 1px color-mix(in srgb, var(--action-active-edge, var(--rim-body)) 65%, transparent),
+    0 1px 3px color-mix(in srgb, var(--rim-body, var(--link)) 22%, transparent);
+}
+.picture-actions button:hover {
+  background: var(--menu-hover);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px var(--action-edge, transparent),
+    inset 0 -1px var(--action-edge-bottom, rgba(0, 0, 0, 0.10)),
+    0 3px 8px rgba(18, 24, 48, 0.15);
+}
+.picture-actions [aria-pressed="true"]:hover {
+  background: linear-gradient(var(--action-active-top, var(--selection)), var(--action-active-body, var(--selection)) 42%, var(--action-active-bottom, var(--selection)));
+  box-shadow:
+    inset 0 1px var(--action-active-edge-top, rgba(255, 255, 255, 0.5)),
+    inset 0 -1px var(--action-active-edge-bottom, rgba(46, 63, 168, 0.25)),
+    inset 0 0 0 1px var(--action-active-edge, var(--rim-body)),
+    0 3px 9px color-mix(in srgb, var(--rim-body, var(--link)) 26%, transparent);
+}
+.picture-actions button:active {
+  background: var(--action-pressed, var(--menu-hover));
+  transform: translateY(0.5px) scale(.97);
+  box-shadow: inset 0 1px rgba(0, 0, 0, 0.08);
+}
 .picture-actions button::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 42px 36px at var(--pointer-x,50%) var(--pointer-y,50%),var(--action-light,transparent),transparent); transition: opacity 180ms ease-out; }
 .picture-actions button:hover::after { opacity: 1; transition-duration: 160ms; }
 :is(.reduced-motion,.no-pointer-light) .picture-actions button::after { display: none; }
-.reduced-motion .picture-actions button:active { transform: none; }
+.reduced-motion .picture-actions button:is(:hover,:active) { transform: none; }
 .picture-actions button:focus-visible { outline:none; box-shadow:var(--chosen-near); position:relative; z-index:1; }
-.picture-actions [data-action="delete"]::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 1px; background: var(--action-divider,var(--menu-border)); pointer-events: none; }
-.picture-actions [aria-pressed="true"] + [data-action="delete"]::before { opacity: 0; }
-.picture-actions [data-action="delete"]:hover { color: var(--danger,#c43c50); background: color-mix(in srgb,var(--danger,#c43c50) 12%,transparent); }
+.picture-actions [data-action="delete"]:hover {
+  color: var(--danger, #c43c50);
+  background: var(--danger-surface-hover, color-mix(in srgb, var(--danger, #c43c50) 14%, transparent));
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.35),
+    inset 0 -1px color-mix(in srgb, var(--danger, #c43c50) 20%, transparent),
+    0 3px 8px color-mix(in srgb, var(--danger, #c43c50) 18%, transparent);
+}
 .picture-actions svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-@keyframes picture-actions-enter { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes picture-actions-enter { from { opacity: 0; transform: translateY(3px) scale(0.96); } to { opacity: 1; transform: none; } }
 .picture-handle { visibility: hidden; pointer-events: none; position: absolute; width: 24px; height: 24px; margin: -12px; display: grid; place-items: center; transition: opacity 140ms ease-out; }
 /* Concentric 24x24 corner arcs (3 px outer track, R = 7 px around 4 px corners) + glowing DropLine edge pills on the exact same 3 px track. */
 .picture-handle svg {
