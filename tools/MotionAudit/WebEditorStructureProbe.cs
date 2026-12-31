@@ -38,8 +38,8 @@ internal static partial class Program
         try
         {
             Wait(surface.InitializeAsync(Colors.White));
-            JsonObject Options(bool dark = false) => new() { ["noteId"] = Guid.NewGuid().ToString(), ["fontFamily"] = "Segoe UI", ["fontSize"] = 16,
-                ["theme"] = new JsonObject { ["background"] = dark ? "#22242c" : "#ffffff", ["foreground"] = dark ? "#ececf4" : "#242733", ["text-secondary"] = dark ? "#b6b8c7" : "#606573", ["menu-background"] = dark ? "#303440" : "#f6f7fb", ["menu-foreground"] = dark ? "#ececf4" : "#242733", ["menu-border"] = dark ? "#565b70" : "#d3d8e7", ["link"] = dark ? "#a5adff" : "#5964d8", ["selection"] = dark ? "#41465f" : "#e4e8fa" } };
+            JsonObject Options(bool dark = false) => new() { ["noteId"] = Guid.NewGuid().ToString(), ["fontFamily"] = "Segoe UI", ["fontSize"] = 16, ["audioVolume"] = 65,
+                ["theme"] = new JsonObject { ["background"] = dark ? "#22242c" : "#ffffff", ["foreground"] = dark ? "#ececf4" : "#242733", ["text-secondary"] = dark ? "#b6b8c7" : "#606573", ["menu-background"] = dark ? "#303440" : "#f6f7fb", ["menu-foreground"] = dark ? "#ececf4" : "#242733", ["menu-border"] = dark ? "#565b70" : "#d3d8e7", ["link"] = dark ? "#a5adff" : "#5964d8", ["selection"] = dark ? "#41465f" : "#e4e8fa", ["danger"] = dark ? "#f09494" : "#9f2d2d", ["slider-track"] = dark ? "#5e5e5e" : "#c5c5ce", ["slider-fill"] = dark ? "#5568f0" : "#435cec", ["slider-thumb-bg"] = dark ? "#f2f2f2" : "#ffffff", ["slider-thumb-border"] = dark ? "#5568f0" : "#435cec" } };
             var options = Options();
             Wait(surface.LoadAsync(ScribDoc.Parse(json), (JsonObject)options.DeepClone())); Pump(400);
             var core = surface.Core!;

@@ -16,10 +16,15 @@ const audioCards = new Set<{ src: string; button: HTMLButtonElement }>();
 const attachmentPositions = new WeakMap<HTMLElement, () => number | undefined>();
 let activeAudioSrc = '';
 let activeAudioPlaying = false;
+function syncSliderFill(input: HTMLInputElement) {
+  const min = Number(input.min) || 0, max = Number(input.max) || 100, val = Number(input.value);
+  const frac = max <= min ? 0 : Math.max(0, Math.min(1, (val - min) / (max - min)));
+  input.style.setProperty('--slider-frac', String(frac));
+}
 export function audioState(src: string, playing: boolean, volume?: number) {
   activeAudioSrc = src;
   activeAudioPlaying = playing;
-  if (volume !== undefined && Number.isFinite(volume)) { noteOptions.audioVolume = volume; document.querySelectorAll<HTMLInputElement>('.attachment-volume').forEach(input => { input.value = String(volume); }); }
+  if (volume !== undefined && Number.isFinite(volume)) { noteOptions.audioVolume = volume; document.querySelectorAll<HTMLInputElement>('.attachment-volume').forEach(input => { input.value = String(volume); syncSliderFill(input); }); }
   for (const card of audioCards) {
     const active = card.src === src && playing, key = active ? 'pause' : 'play';
     showIcon(card.button, key); card.button.dataset.labelKey = key;
@@ -90,8 +95,9 @@ export const NoteAttachment = Node.create({
         const caption = document.createElement('span'); caption.textContent = label('volume', 'Volume');
         volume = document.createElement('input'); volume.type = 'range'; volume.min = '0'; volume.max = '100'; volume.value = String(noteOptions.audioVolume); volume.className = 'attachment-volume'; volume.setAttribute('aria-label', caption.textContent);
         const input = volume;
-        input.oninput = () => noteAction('audioVolume', { volume: Number(input.value), persist: false });
-        input.onchange = () => noteAction('audioVolume', { volume: Number(input.value), persist: true }); volumeRow.append(caption, input); menu.append(volumeRow);
+        syncSliderFill(input);
+        input.oninput = () => { syncSliderFill(input); noteAction('audioVolume', { volume: Number(input.value), persist: false }); };
+        input.onchange = () => { syncSliderFill(input); noteAction('audioVolume', { volume: Number(input.value), persist: true }); }; volumeRow.append(caption, input); menu.append(volumeRow);
       }
     }
     actionButton(menu, 'saveCopy', 'Save a copy', 'saveFile'); actionButton(menu, 'openExternal', 'Open in another app', 'openFile');
@@ -103,7 +109,7 @@ export const NoteAttachment = Node.create({
     const refreshLabels = () => {
       for (const b of controls) { b.title = label(b.dataset.labelKey!, b.title); b.setAttribute('aria-label', b.title); const caption = b.querySelector('span'); if (caption) caption.textContent = b.title; }
       remove.disabled = !view.editable;
-      if (volume) { volume.setAttribute('aria-label', label('volume', 'Volume')); volume.previousElementSibling!.textContent = label('volume', 'Volume'); }
+      if (volume) { volume.value = String(noteOptions.audioVolume); syncSliderFill(volume); volume.setAttribute('aria-label', label('volume', 'Volume')); volume.previousElementSibling!.textContent = label('volume', 'Volume'); }
     };
     document.addEventListener('note-options', refreshLabels);
     let cancelDrag: (() => void) | null = null;

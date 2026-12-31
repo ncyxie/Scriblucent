@@ -81,6 +81,8 @@ internal static class WebEditorLook
             SurfaceMaterialKind.Tinted, at.TryFindResource("SurfaceMaterialIsDark") is true, ResourceColor(at, "EditorToolActiveForeground", selection)).Colors;
         var menuMaterial = Rendering.SurfaceMaterialPalette.Get(ResourceColor(at, "CardBackground", Colors.White),
             SurfaceMaterialKind.Raised, at.TryFindResource("SurfaceMaterialIsDark") is true, foreground).Colors;
+        var sliderFill = Rendering.SurfaceMaterialPalette.Get(ResourceColor(at, "AccentPrimary", Color.FromRgb(0x43, 0x5C, 0xEC)),
+            SurfaceMaterialKind.Data, at.TryFindResource("SurfaceMaterialIsDark") is true, Colors.White).Colors.Body;
         static Color GradientStart(FrameworkElement host, string key, Color fallback) => host.TryFindResource(key) switch
         {
             GradientBrush { GradientStops.Count: > 0 } gradient => gradient.GradientStops[0].Color,
@@ -135,6 +137,10 @@ internal static class WebEditorLook
             ["danger"] = Css(ResourceColor(at, "AccentDangerSubtleForeground", Color.FromRgb(159,45,45))),
             ["danger-surface"] = Css(ResourceColor(at, "AccentDangerSubtle", Color.FromRgb(246,222,222))),
             ["danger-surface-hover"] = Css(ResourceColor(at, "AccentDangerSubtleHover", Color.FromRgb(239,202,202))),
+            ["slider-track"] = Css(ResourceColor(at, "SliderTrackBackground", Color.FromRgb(0xC5, 0xC5, 0xCE))),
+            ["slider-fill"] = Css(sliderFill),
+            ["slider-thumb-bg"] = Css(ResourceColor(at, "SliderThumbBackground", Colors.White)),
+            ["slider-thumb-border"] = Css(ResourceColor(at, "SliderThumbBorder", Color.FromRgb(0x43, 0x5C, 0xEC))),
             ["table-border"] = Css(ResourceColor(at, "IconButtonBorder", Color.FromRgb(0x88, 0x88, 0x98))),
             ["table-header"] = Css(Color.FromArgb(32, selection.R, selection.G, selection.B)),
             ["scrollbar"] = Css(Color.FromArgb(72, foreground.R, foreground.G, foreground.B)),
