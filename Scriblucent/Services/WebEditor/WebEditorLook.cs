@@ -79,6 +79,8 @@ internal static class WebEditorLook
             SurfaceMaterialKind.Neutral, at.TryFindResource("SurfaceMaterialIsDark") is true, actionForeground).Colors;
         var activeActionMaterial = Rendering.SurfaceMaterialPalette.Get(ResourceColor(at, "AccentPrimarySubtleHover", Color.FromRgb(0xDE, 0xE2, 0xFC)),
             SurfaceMaterialKind.Tinted, at.TryFindResource("SurfaceMaterialIsDark") is true, ResourceColor(at, "EditorToolActiveForeground", selection)).Colors;
+        var menuMaterial = Rendering.SurfaceMaterialPalette.Get(ResourceColor(at, "CardBackground", Colors.White),
+            SurfaceMaterialKind.Raised, at.TryFindResource("SurfaceMaterialIsDark") is true, foreground).Colors;
         // As strong next to the edge as the app's own (SelectionLight).
         var rim = ResourceColor(at, "AccentRimBody", Color.FromRgb(87,116,244)); var light = Color.FromArgb(at.TryFindResource("SurfaceMaterialIsDark") is true ? (byte)190 : (byte)140, rim.R, rim.G, rim.B);
         return new JsonObject
@@ -119,6 +121,10 @@ internal static class WebEditorLook
             ["code-background"] = Css(Color.FromArgb(0x1A, foreground.R, foreground.G, foreground.B)),
             ["rule"] = Css(Color.FromArgb(0x55, foreground.R, foreground.G, foreground.B)),
             ["menu-background"] = Css(ResourceColor(at, "CardBackground", Colors.White)),
+            ["menu-top"] = Css(menuMaterial.Top),
+            ["menu-body"] = Css(menuMaterial.Body),
+            ["menu-bottom"] = Css(menuMaterial.Bottom),
+            ["menu-edge"] = Css(menuMaterial.EdgeTop),
             ["menu-foreground"] = Css(ResourceColor(at, "TextColor", foreground)),
             ["separator"] = Css(ResourceColor(at, "SidebarSeparator", Color.FromRgb(0xD3, 0xD4, 0xDE))),
             ["menu-border"] = Css(ResourceColor(at, "PopupBorder", Color.FromRgb(0xD0, 0xD0, 0xDC))),
