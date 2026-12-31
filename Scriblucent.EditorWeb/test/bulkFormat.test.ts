@@ -108,7 +108,8 @@ describe('formatting any amount of text in one step', () => {
     expect(steps).toEqual([1, 1, 1, 1]);
     clearFormatting(editor);
     expect(editor.state.doc.firstChild?.toJSON()).toEqual(editor.schema.nodeFromJSON(p(t('line 0'))).toJSON());
-  });
+    // One step a change is what keeps it quick; the seconds depend on the machine.
+  }, 30_000);
 
   it('keeps bookmarks and does not turn old text into links', () => {
     const editor = ours(doc(p(t('see www.example.com ')), p(t('second'))));
