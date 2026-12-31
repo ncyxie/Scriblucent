@@ -423,10 +423,10 @@ body.read-only::before {
 .note-math-block { display: block; margin: 0.4em 0; padding: 0.3em 0.5em; text-align: center; overflow-x: auto; overflow-y: hidden; }
 /* Its letters' own line (0.903em up, 0.272em down) and what reaches out of it; room beside it that moves nothing. */
 .note-math-inline .katex { padding: calc(max(0px, var(--above) - 0.903em) + 1px) 2px calc(max(0px, var(--below) - 0.272em) + 1px); margin: 0 -2px; border-radius: 4px; }
-:is(.note-math-block, .note-math:not(:has(.katex))):hover, .note-math-inline:hover .katex { background: var(--menu-hover, rgba(127, 127, 127, 0.12)); }
-:is(.note-math-block, .note-math:not(:has(.katex))).selected, .note-math-inline.selected .katex { box-shadow: var(--chosen); }
-/* In a selection a formula is coloured as one piece, not by the pieces it is drawn with. */
-.note-math ::selection { background: transparent; }
+:is(.note-math-block, .note-math:not(:has(.katex))):hover:not(.formula-in-selection, .editing), .note-math-inline:hover:not(.formula-in-selection, .editing) .katex { background: var(--menu-hover, rgba(127, 127, 127, 0.12)); }
+:is(.note-math-block, .note-math:not(:has(.katex))).selected:not(.editing), .note-math-inline.selected:not(.editing) .katex { box-shadow: var(--chosen); }
+/* In a selection a formula is coloured as one piece, not by the pieces it is drawn with (its LaTeX, being edited, is words). */
+.note-math :not(.note-math-source)::selection { background: transparent; }
 .note-math-block.formula-in-selection, .note-math-inline.formula-in-selection :is(.katex, .empty, .error) { background: var(--selection); }
 .note-math-inline.formula-in-selection .katex { padding-inline: 1px; margin-inline: -1px; border-radius: 0; }
 .note-math-rendered.empty, .note-math-rendered.error { color: var(--text-secondary, inherit); font-style: italic; }
@@ -443,9 +443,13 @@ body.read-only::before {
   padding: 2px 6px;
   outline: none;
   transition: border-color 0.12s ease;
+  /* As big as the formula written in it, so all of it can be seen and chosen. */
+  field-sizing: content;
+  box-sizing: border-box;
+  min-width: 20ch;
+  max-width: 100%;
 }
 .note-math-source:focus { border-color: var(--link); }
-.note-math.editing, .note-math.editing:hover { background: none; box-shadow: none; }
 .note-callout-heading { caret-color: var(--foreground) !important; }
 
 /* Structural blocks use the same quiet chrome as pictures and tables. Controls stay out of
@@ -529,7 +533,7 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .attachment-volume-row { display:flex; align-items:center; gap:12px; padding:8px 10px; color:var(--menu-foreground); }
 .attachment-volume { min-width:0; flex:1; width:90px; accent-color:var(--link); }
 :is(.output-mode,.read-only) .note-attachment :is(.attachment-actions,.attachment-menu) { display:none; }
-.note-math-block .note-math-source { display: block; width: 100%; box-sizing: border-box; margin-bottom: 0.4em; resize: none; text-align: left; }
+.note-math-block .note-math-source { display: block; width: 100%; min-height: calc(2lh + 6px); max-height: 50vh; margin-bottom: 0.4em; resize: none; text-align: left; }
 .output-mode .note-math { background: none; box-shadow: none; }
 .slash-item {
   min-height: 36px;

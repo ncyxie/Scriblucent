@@ -191,6 +191,7 @@ class MathView implements NodeView {
   dom: HTMLElement;
   private readonly rendered: HTMLElement;
   private editor: HTMLInputElement | HTMLTextAreaElement | null = null;
+  private opened = '';
   private static readonly views = new WeakMap<HTMLElement, MathView>();
 
   static at(view: EditorView, pos: number): MathView | undefined {
@@ -240,15 +241,10 @@ class MathView implements NodeView {
     if (this.editor || !this.view.editable) return;
     const input = this.block ? document.createElement('textarea') : document.createElement('input');
     input.className = 'note-math-source';
-    input.value = String(this.node.attrs.latex ?? '');
+    input.value = this.opened = String(this.node.attrs.latex ?? '');
     input.spellcheck = false;
     input.placeholder = noteOptions.menuStrings?.formulaPlaceholder ?? 'LaTeX, e.g. x^2 + y^2 = z^2';
-    if (input instanceof HTMLTextAreaElement) input.rows = Math.max(2, input.value.split('\n').length);
-    const preview = () => { if (!this.block) return; this.node = this.node.type.create({ latex: input.value }); this.draw(); };
-    input.addEventListener('input', () => {
-      if (input instanceof HTMLTextAreaElement) input.rows = Math.max(2, input.value.split('\n').length);
-      preview();
-    });
+    input.addEventListener('input', () => { if (this.block) { this.node = this.node.type.create({ latex: input.value }); this.draw(); } });
     input.addEventListener('keydown', (event: Event) => {
       if (!(event instanceof KeyboardEvent)) return;
       if (event.key === 'Escape') { event.preventDefault(); this.close(false); }
@@ -263,13 +259,20 @@ class MathView implements NodeView {
       input.setRangeText(latex, input.selectionStart ?? input.value.length, input.selectionEnd ?? input.value.length, 'end');
       input.dispatchEvent(new Event('input'));
     });
-    input.addEventListener('blur', () => this.close(true));
+    // When only the window or a menu takes the keyboard, the field stays, its words kept in the note.
+    input.addEventListener('blur', () => document.activeElement === input ? this.store() : this.close(true));
     this.editor = input;
     this.dom.classList.add('editing');
     if (this.block) this.dom.prepend(input); else { this.rendered.hidden = true; this.dom.append(input); }
     input.focus();
     // The caret goes to the end, as when clicking into text; nothing is selected.
     input.setSelectionRange(input.value.length, input.value.length);
+  }
+
+  private store() {
+    const pos = this.getPos(), latex = this.editor?.value.trim();
+    if (pos !== undefined && latex && latex !== this.view.state.doc.nodeAt(pos)?.attrs.latex)
+      this.view.dispatch(this.view.state.tr.setNodeAttribute(pos, 'latex', latex).setMeta(FormattingStep, true));
   }
 
   private close(keep: boolean) {
@@ -283,7 +286,7 @@ class MathView implements NodeView {
     if (pos === undefined) return;
     const original = this.view.state.doc.nodeAt(pos);
     if (!original || original.type.name !== this.node.type.name) return;
-    const latex = keep ? input.value.trim() : String(original.attrs.latex ?? '');
+    const latex = keep ? input.value.trim() : this.opened;
     let tr = this.view.state.tr;
     if (!latex) {
       tr = tr.delete(pos, pos + original.nodeSize);

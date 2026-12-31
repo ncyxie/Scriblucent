@@ -27,14 +27,16 @@ function formulaNear(view: EditorView, x: number, y: number): Formula | null {
   return null;
 }
 
-/** A place words can be chosen from: this one, or beside a formula on lines of its own the nearest that way. */
+/** A place words can be chosen from: this one, or beside a formula on lines of its own the nearest that way.
+ * With none that way (it is the first or the last of the note), the formula's own edge. */
 function inText(doc: PMNode, pos: number, way: number) {
   const place = doc.resolve(pos);
-  return place.parent.inlineContent ? place : (Selection.findFrom(place, way, true) ?? Selection.near(place, -way)).$head;
+  return place.parent.inlineContent ? place : Selection.findFrom(place, way, true)?.$head ?? place;
 }
 
 /** Chrome carries a selection through the hundreds of pieces a formula is drawn with, and loses it there. From
- * the first formula a drag meets, it is followed here: a formula is one letter, taken once its middle is passed. */
+ * the first formula a drag meets, it is followed here: a formula is one letter, taken once its middle is passed,
+ * and one on lines of its own as soon as it is touched. */
 function followDrag(view: EditorView, down: MouseEvent, start: Formula | null) {
   const scroller = view.dom.parentElement!, cell = (target: EventTarget | null) => target instanceof Element ? target.closest('td, th') : null;
   const from = { x: down.clientX, y: down.clientY, cell: cell(down.target) };
@@ -51,7 +53,7 @@ function followDrag(view: EditorView, down: MouseEvent, start: Formula | null) {
       x = Math.min(page.right - side, Math.max(page.left + side, x));
     }
     const over = formulaNear(view, x, y);
-    const past = over && (over.block ? y > over.box.top + over.box.height / 2 : x > over.box.left + over.box.width / 2);
+    const past = over && (!over.block ? x > over.box.left + over.box.width / 2 : over.pos >= (start?.pos ?? anchor!) ? y > over.box.top : y > over.box.bottom);
     const head = over ? past ? over.end : over.pos : view.posAtCoords({ left: x, top: y })?.pos;
     if (head === undefined) return;
     const tail = start ? head > start.pos ? start.pos : start.end : anchor!, on = head >= tail ? 1 : -1;
@@ -83,8 +85,10 @@ function followDrag(view: EditorView, down: MouseEvent, start: Formula | null) {
     at = { x: event.clientX, y: event.clientY };
     if (anchor === null) {
       if (Math.hypot(at.x - from.x, at.y - from.y) < 4 || !start && !formulaNear(view, at.x, at.y)) return;
-      anchor = start?.pos ?? view.posAtCoords({ left: from.x, top: from.y })?.pos ?? null;
-      if (anchor === null) return;
+      // Where Chrome put the caret as the button went down.
+      const caret = getSelection();
+      if (!start && !view.dom.contains(caret?.anchorNode ?? null)) return;
+      anchor = start?.pos ?? view.posAtDOM(caret!.anchorNode!, caret!.anchorOffset);
       document.addEventListener('selectionchange', ours, true);
       frame = requestAnimationFrame(eachFrame);
     }
@@ -111,9 +115,9 @@ export const FormulaSelection = Extension.create({
     mousedown: (view, event) => {
       if (event.button || event.shiftKey || event.detail > 1 || view.dom.closest('.embed-frame')) return false;
       const start = formulaAt(view, event.target), { selection, tr, doc } = view.state;
-      // What is already chosen is carried away by a press on it, as words are.
+      // Chosen words are carried away by a press on them, formulas among them too; a formula alone is chosen anew.
       const under = start?.pos ?? view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? -1;
-      if (!selection.empty && under >= selection.from && under < selection.to) return false;
+      if (!selection.empty && !(start && selection instanceof NodeSelection) && under >= selection.from && under < selection.to) return false;
       followDrag(view, event, start);
       if (!start) return false;
       event.preventDefault();

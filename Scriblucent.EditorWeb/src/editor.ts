@@ -94,7 +94,8 @@ const ForwardedShortcuts = new Set(['ctrl+s', 'ctrl+w', 'ctrl+f', 'ctrl+h', 'ctr
 // In a field of the page's own (a formula's source, a callout's title) the clipboard keys and Esc
 // are that field's: the app pasting into the note there would replace the formula being edited.
 const FieldKeys = new Set(['ctrl+v', 'shift+insert', 'ctrl+c', 'ctrl+x', 'ctrl+insert', 'shift+delete']);
-const inField = (event: Event) => event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
+const isField = (target: unknown): target is HTMLInputElement | HTMLTextAreaElement => target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+const inField = (event: Event) => isField(event.target);
 
 let editor: Editor;
 const insertionBookmarks = new Map<number, SelectionBookmark>();
@@ -381,6 +382,8 @@ function runCommand(name: Command, args: Record<string, unknown>) {
     case 'undo': editor.chain().focus().undo().run(); break;
     case 'redo': editor.chain().focus().redo().run(); break;
     case 'selectAll': editor.chain().focus().selectAll().run(); break;
+    case 'fieldSelectAll': if (isField(document.activeElement)) document.activeElement.select(); break;
+    case 'fieldPaste': if (isField(document.activeElement)) pasteIntoField(document.activeElement, String(args.text ?? '')); break;
     case 'fontFamily': value ? setNoteFont(editor, { fontFamily: value }) : formatting().unsetFontFamily().run(); break;
     case 'fontSize': value ? setFontSize(editor, Number(value)) : formatting().unsetFontSize().run(); break;
     case 'color': value ? formatting().setColor(value).run() : formatting().unsetColor().run(); break;
@@ -460,6 +463,20 @@ function pasteFormulaText(text: string): boolean {
   if (!slice) return false;
   editor.view.dispatch(editor.state.tr.replaceSelection(slice).setMeta(FormattingStep, true).scrollIntoView());
   return true;
+}
+
+/** The menu's Paste and Cut in a field: as its keys do, a formula's own reading of LaTeX first. */
+function pasteIntoField(field: HTMLInputElement | HTMLTextAreaElement, text: string) {
+  const clipboardData = new DataTransfer();
+  clipboardData.setData('text/plain', text);
+  if (!field.dispatchEvent(new ClipboardEvent('paste', { clipboardData, cancelable: true }))) return;
+  field.setRangeText(text, field.selectionStart!, field.selectionEnd!, 'end');
+  field.dispatchEvent(new Event('input'));
+  field.dispatchEvent(new Event('change'));
+}
+
+function fieldMenuAt(x: number, y: number, { value, selectionStart, selectionEnd }: HTMLInputElement | HTMLTextAreaElement) {
+  post({ type: 'contextmenu', x, y, field: { chosen: value.slice(selectionStart!, selectionEnd!), empty: !value } });
 }
 
 function contextMenuAt(x: number, y: number, pos?: number) {
@@ -727,6 +744,7 @@ window.addEventListener('keydown', event => {
     post({ type: 'shortcut', key: 'escape' });
   } else if (event.key === 'ContextMenu' || name === 'shift+f10') {
     event.preventDefault();
+    if (isField(event.target) && event.target.selectionStart !== null) { const box = event.target.getBoundingClientRect(); fieldMenuAt(box.left, box.bottom, event.target); return; }
     const at = editor.view.coordsAtPos(editor.state.selection.head);
     contextMenuAt(at.left, at.bottom, editor.state.selection.head);
   }
@@ -744,8 +762,17 @@ window.addEventListener('wheel', event => {
   post({ type: 'zoom', delta: event.deltaY < 0 ? 1 : -1 });
 }, { passive: false });
 
+// A press in such a field chooses anew, also on words chosen already: Chrome would carry those off, and
+// drop them into the note. (Past clientWidth is the field's scroll bar.)
+window.addEventListener('mousedown', event => {
+  const field = event.target;
+  if (!isField(field) || event.button || event.shiftKey || event.detail > 1 || field.selectionEnd === null || event.offsetX > field.clientWidth) return;
+  field.setSelectionRange(field.selectionEnd, field.selectionEnd);
+}, true);
+
 window.addEventListener('contextmenu', event => {
   event.preventDefault();
+  if (isField(event.target) && event.target.selectionStart !== null) { fieldMenuAt(event.clientX, event.clientY, event.target); return; }
   targetImageContext(editor, event.target);
   targetFormulaContext(editor, event.target);
   contextMenuAt(event.clientX, event.clientY);

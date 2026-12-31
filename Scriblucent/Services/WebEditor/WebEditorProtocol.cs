@@ -80,6 +80,8 @@ internal static class EditorCommand
     internal const string Undo = "undo";
     internal const string Redo = "redo";
     internal const string SelectAll = "selectAll";
+    internal const string FieldSelectAll = "fieldSelectAll";
+    internal const string FieldPaste = "fieldPaste";
     internal const string FontFamily = "fontFamily";
     internal const string FontSize = "fontSize";
     internal const string Color = "color";

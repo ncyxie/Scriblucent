@@ -783,7 +783,21 @@ public partial class NoteEditorWindow
             return item;
         }
 
-        if (!AddWebPictureMenu(menu, info))
+        var field = info["field"] as JsonObject;
+        if (field is not null)
+        {
+            // A field of the page's own (a formula's LaTeX, a callout's title): its words, not the note's.
+            var chosen = ScribDoc.Text(field["chosen"]) ?? string.Empty;
+            void Put(string text) => SendWebEditorCommand(EditorCommand.FieldPaste, new JsonObject { ["text"] = text });
+            bool Copy() { try { Clipboard.SetText(chosen); return true; } catch (System.Runtime.InteropServices.ExternalException) { return false; } }
+            Item("Cut", "Ctrl+X", chosen.Length > 0, () => { if (Copy()) Put(string.Empty); });
+            Item("Copy", "Ctrl+C", chosen.Length > 0, () => Copy());
+            Item("Paste", "Ctrl+V", TryGetClipboard()?.GetDataPresent(DataFormats.UnicodeText) == true,
+                () => { if (TryGetClipboard()?.GetData(DataFormats.UnicodeText) is string text) Put(text); });
+            menu.Items.Add(new Separator());
+            Item("SelectAll", "Ctrl+A", ScribDoc.Flag(field["empty"]) != true, () => SendWebEditorCommand(EditorCommand.FieldSelectAll));
+        }
+        else if (!AddWebPictureMenu(menu, info))
         {
             if (info["misspelled"] is JsonObject misspelled && ScribDoc.Text(misspelled["word"]) is { Length: > 0 } misspelledWord)
             {
@@ -865,8 +879,11 @@ public partial class NoteEditorWindow
                     AddWebLinkMenuItems(menu, linkHref);
             }
         }
-        menu.Items.Add(new Separator());
-        menu.Items.Add(BuildNoteInsertMenu());
+        if (field is null)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(BuildNoteInsertMenu());
+        }
         // The point is added to the style's own offsets, which take back its shadow margin.
         menu.HorizontalOffset += at.X;
         menu.VerticalOffset += at.Y;
