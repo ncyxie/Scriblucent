@@ -1,13 +1,13 @@
 # Scriblucent releases
 
-## 1.0.0-beta.5
+## 1.0.0-beta.5.1
 
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5/Scriblucent/Assets/brand-logo-light.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5/Scriblucent/Assets/brand-logo-dark.svg">
-  <img src="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5/Scriblucent/Assets/brand-logo-dark.svg" width="220" alt="Scriblucent">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5.1/Scriblucent/Assets/brand-logo-light.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5.1/Scriblucent/Assets/brand-logo-dark.svg">
+  <img src="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5.1/Scriblucent/Assets/brand-logo-dark.svg" width="220" alt="Scriblucent">
 </picture>
 
 **Write. Recite. Get it right.**
@@ -15,16 +15,18 @@
 **The biggest update yet.** A new note editor, a page tree, new AI, a new look, and more than 200 improvements.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5/Screenshots/dashboard-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5/Screenshots/dashboard-light.png">
-  <img src="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5/Screenshots/dashboard-light.png" width="680" alt="The new Scriblucent dashboard">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5.1/Screenshots/dashboard-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5.1/Screenshots/dashboard-light.png">
+  <img src="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5.1/Screenshots/dashboard-light.png" width="680" alt="The new Scriblucent dashboard">
 </picture>
 
 </div>
 
+> **New in beta.5.1:** notes that begin in a large font size keep their space on both sides, and Full width works in them again. Make text smaller, and its lines move closer together too. Formulas are easy to select with the mouse, and their frame goes around the whole formula. Everything below arrived with beta.5.
+
 Beta.5 touches nearly every part of Scriblucent. These are the biggest changes, and what they do for you.
 
-> **Updating from beta.4?** Run the new setup without opening beta.4 first. Once a note has been in the trash for over 30 days, beta.4 can erase all your notes as it starts. If it is already open, change any note and save it before closing. Beta.5 fixes this.
+> **Updating from beta.4?** Run the new setup without opening beta.4 first. Once a note has been in the trash for over 30 days, beta.4 can erase all your notes as it starts. If it is already open, change any note and save it before closing. This version fixes it.
 
 ### A new note editor
 
@@ -90,11 +92,11 @@ With a test library of 10,000 pages, starting went from 10 seconds to 2, and mem
 - AI now uses two models, Qwen3.5 9B and 4B. If you had a smaller one, choose one of these in Settings.
 - Moving in from Notion is new too. If a page arrives wrong, [please report it](https://github.com/ncyxie/Scriblucent/issues).
 
-**[Download x64 setup](https://github.com/ncyxie/Scriblucent/releases/download/v1.0.0-beta.5/Scriblucent-1.0.0-beta.5-win-x64-Setup.exe)** · **[Download ARM64 setup](https://github.com/ncyxie/Scriblucent/releases/download/v1.0.0-beta.5/Scriblucent-1.0.0-beta.5-win-arm64-Setup.exe)**
+**[Download x64 setup](https://github.com/ncyxie/Scriblucent/releases/download/v1.0.0-beta.5.1/Scriblucent-1.0.0-beta.5.1-win-x64-Setup.exe)** · **[Download ARM64 setup](https://github.com/ncyxie/Scriblucent/releases/download/v1.0.0-beta.5.1/Scriblucent-1.0.0-beta.5.1-win-arm64-Setup.exe)**
 
 Windows 10 and 11. Everything the app needs comes with it or is installed for you. The installer is not signed yet, so Windows may warn you.
 
-[Report an issue](https://github.com/ncyxie/Scriblucent/issues) · [All changes since beta.4](https://github.com/ncyxie/Scriblucent/compare/v1.0.0-beta.4...v1.0.0-beta.5)
+[Report an issue](https://github.com/ncyxie/Scriblucent/issues) · [All changes since beta.4](https://github.com/ncyxie/Scriblucent/compare/v1.0.0-beta.4...v1.0.0-beta.5.1)
 
 ## 1.0.0-beta.4
 
