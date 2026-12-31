@@ -281,6 +281,21 @@ public class ScribDocStyleTests
         Assert.Equal(Text(whole), Text(shown));
     });
 
+    [Fact]
+    public void A_display_formula_may_carry_a_font_size_and_keeps_it_in_flow_and_rtf() => Sta(() =>
+    {
+        const string sized = """{"content":[{"attrs":{"fontSize":"28px","latex":"x^2"},"type":"mathBlock"}],"type":"doc"}""";
+        const string plain = """{"content":[{"attrs":{"latex":"x^2"},"type":"mathBlock"}],"type":"doc"}""";
+        Assert.True(ScribDoc.TryParse(sized, out var doc));
+        Assert.True(ScribDoc.TryParse(plain, out _));
+        Assert.False(ScribDoc.TryParse("""{"content":[{"attrs":{"fontSize":"bad","latex":"x^2"},"type":"mathBlock"}],"type":"doc"}""", out _));
+        Assert.False(ScribDoc.TryParse("""{"content":[{"attrs":{"fontSize":"0px","latex":"x^2"},"type":"mathBlock"}],"type":"doc"}""", out _));
+        var flow = ScribDocFlowBuilder.Build(doc!, new System.Windows.Media.FontFamily("Calibri"), 14);
+        Assert.Equal(28, Assert.IsType<System.Windows.Documents.Paragraph>(flow.Blocks.FirstBlock).FontSize);
+        var rtf = RichTextWriter.Write(doc!, "", "Calibri", 14, 1, 48);
+        Assert.Contains(@"\fs42", rtf); // 28 DIP = 21 pt = 42 half-points
+    });
+
     private static void Sta(Action test)
     {
         Exception? failure = null;

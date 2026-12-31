@@ -13,7 +13,7 @@ const SelectionTextLimit = 160;
 export interface ToolbarState {
   [key: string]: unknown;
   bold: boolean; italic: boolean; underline: boolean; strike: boolean; subscript: boolean; superscript: boolean;
-  fontFamily: string | null; fontSize: string | null; mixedFontFamily: boolean; mixedFontSize: boolean; lineSpacing: number;
+  fontFamily: string | null; fontSize: string | null; mixedFontFamily: boolean; mixedFontSize: boolean; formulaOnly: boolean; blockFormulaOnly: boolean; lineSpacing: number;
   color: string | null; highlight: string | null; hasFormatting: boolean;
   align: string | null; list: string | null; inTable: boolean; linkHref: string | null;
   empty: boolean; selectionText: string | null; canUndo: boolean; canRedo: boolean;
@@ -39,6 +39,13 @@ export function toolbarState(editor: Editor): ToolbarState {
   let highlight: string | null = null;
   let hasFormatting = false;
   let seen = false;
+  let hasText = false;
+  let hasInlineFormula = false;
+  let hasBlockFormula = false;
+
+  const takeSize = (nextSize: string) => {
+    if (size === undefined) size = nextSize; else if (size !== nextSize) mixedSize = true;
+  };
 
   const take = (marks: readonly Mark[], pos = from) => {
     const names = new Set(marks.map(mark => mark.type.name));
@@ -48,7 +55,7 @@ export function toolbarState(editor: Editor): ToolbarState {
     const nextFamily = (style?.fontFamily as string | undefined) ?? noteOptions.fontFamily;
     const nextSize = (style?.fontSize as string | undefined) ?? `${noteOptions.fontSize}px`;
     if (family === undefined) family = nextFamily; else if (family !== nextFamily) mixedFamily = true;
-    if (size === undefined) size = nextSize; else if (size !== nextSize) mixedSize = true;
+    takeSize(nextSize);
     if (!seen) {
       color = (style?.color as string | undefined) ?? null;
       highlight = (marks.find(mark => mark.type.name === 'highlight')?.attrs.color as string | undefined) ?? null;
@@ -61,11 +68,27 @@ export function toolbarState(editor: Editor): ToolbarState {
     take(state.storedMarks ?? $from.marks());
   } else {
     doc.nodesBetween(from, to, (node, pos) => {
-      if (mixedFamily && mixedSize && hasFormatting && ToggleMarks.every(name => !all[name])) return false;
-      if (node.isText) take(node.marks, pos);
+      if (hasText && mixedFamily && mixedSize && hasFormatting && ToggleMarks.every(name => !all[name])) return false;
+      if (node.isText) { hasText = true; take(node.marks, pos); }
+      else if (node.type.name === 'mathInline' && pos >= from && pos + node.nodeSize <= to) {
+        const style = node.marks.find(mark => mark.type.name === 'textStyle')?.attrs;
+        takeSize((style?.fontSize as string | undefined) ?? `${noteOptions.fontSize}px`);
+        if (!seen && !hasInlineFormula) {
+          color = (style?.color as string | undefined) ?? null;
+          highlight = (node.marks.find(mark => mark.type.name === 'highlight')?.attrs.color as string | undefined) ?? null;
+        }
+        hasInlineFormula = true;
+        if (node.marks.some(mark => mark.type.name !== 'link')) hasFormatting = true;
+      } else if (node.type.name === 'mathBlock' && pos >= from && pos + node.nodeSize <= to) {
+        hasBlockFormula = true;
+        const blockSize = node.attrs.fontSize as string | null | undefined;
+        takeSize(blockSize ?? `${noteOptions.fontSize}px`);
+        if (blockSize) hasFormatting = true;
+      }
       return true;
     });
-    if (!seen) take($from.marks());
+    if (!seen && !hasInlineFormula && !hasBlockFormula) take($from.marks());
+    else if (!seen) for (const name of ToggleMarks) all[name] = false;
   }
 
   const paragraph = $from.parent;
@@ -90,6 +113,8 @@ export function toolbarState(editor: Editor): ToolbarState {
     subscript: all.subscript, superscript: all.superscript,
     fontFamily: mixedFamily ? null : family ?? null, fontSize: mixedSize ? null : size ?? null,
     mixedFontFamily: mixedFamily, mixedFontSize: mixedSize,
+    formulaOnly: !empty && (hasInlineFormula || hasBlockFormula) && !hasText,
+    blockFormulaOnly: !empty && hasBlockFormula && !hasInlineFormula && !hasText,
     lineSpacing: (paragraph.attrs.lineHeight as number | null | undefined) ?? noteOptions.lineSpacingMultiplier,
     color, highlight, hasFormatting, align, list, inTable, image: imageState(editor),
     linkHref: (editor.getAttributes('link').href as string | undefined) ?? null,

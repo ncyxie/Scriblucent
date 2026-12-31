@@ -127,7 +127,7 @@ internal static partial class Program
                   const big = 'A = \\begin{pmatrix} ' + [0, 1, 2, 3, 4].map(r => [1, 2, 3, 4].map(c => r * 4 + c).join(' & ')).join(' \\\\ ') + ' \\end{pmatrix} + \\sum_{i=1}^{n} \\frac{x_i^2 + y_i^2}{\\sqrt{z_i}} + \\int_0^\\infty \\frac{\\sin(\\alpha x) \\cos(\\beta x)}{x^2 + \\gamma^2} dx';
                   const wide = 'S = ' + Array.from({ length: 30 }, (_, i) => `\\frac{a_{${i}}^2}{b_{${i}}}`).join(' + ');
                   e.commands.setContent({ type: 'doc', content: [f(big), t('Words one.'), f(wide), t('Words two.'), f('E = \\frac{mc^2}{\\sqrt{1 - v^2}}')] });
-                  window.carried = 0; document.addEventListener('dragstart', () => window.carried++, true); })()
+                  window.carried = 0; document.addEventListener('dragstart', event => { if (!event.defaultPrevented) window.carried++; }); })()
               """); Pump(900);
                 string Carried() => Js("window.carried + ' carried, ' + document.querySelectorAll('.note-math-block').length + ' formulas'").Trim('"');
                 string first = ".note-math-block .katex@0", wide = ".note-math-block@1", last = ".note-math-block .katex@2";
@@ -145,7 +145,7 @@ internal static partial class Program
                 var source = ".note-math-source@0"; string Field() => Js("(() => { const i = document.querySelector('.note-math-source'); return i ? `${i.selectionStart}-${i.selectionEnd} of ${i.value.length}${i.scrollHeight > i.clientHeight + 1 || i.scrollWidth > i.clientWidth + 1 ? ', part hidden' : ''}` : 'closed'; })()").Trim('"');
                 void Key(string key, int code, int with = 0) { foreach (var type in new[] { "rawKeyDown", "keyUp" }) Wait(Front().WebEditor!.Core!.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", new JsonObject { ["type"] = type, ["modifiers"] = with, ["key"] = key, ["code"] = key.Length == 1 ? "Key" + key.ToUpper() : key, ["windowsVirtualKeyCode"] = code }.ToJsonString())); Pump(250); }
                 void Pull((double X, double Y) from, (double X, double Y) to) { Mouse("mouseMoved", from.X, from.Y, 0); Mouse("mousePressed", from.X, from.Y, 1); for (var i = 1; i <= 10; i++) { Mouse("mouseMoved", from.X + (to.X - from.X) * i / 10, from.Y + (to.Y - from.Y) * i / 10, 1); Pump(20); } Mouse("mouseReleased", to.X, to.Y, 0); Pump(150); }
-                Click(At(first, 0.5, 0.5), 2); var length = int.Parse(Js("document.querySelector('.note-math-source').value.length")); Check(Field() == $"{length}-{length} of {length}", $"its LaTeX opens whole: {Field()}"); Shot("11-latex"); var around = Js("(() => { const c = getComputedStyle(document.querySelector('.note-math.editing')); return c.boxShadow + ' ' + c.backgroundColor; })()").Trim('"'); Check(around == "none rgba(0, 0, 0, 0)", $"only the field is framed: {around}");
+                Click(At(first, 0.5, 0.5), 2); var length = int.Parse(Js("document.querySelector('.note-math-source').value.length")); Check(Field() == $"{length}-{length} of {length}", $"its LaTeX opens whole: {Field()}"); Check(Js("getComputedStyle(document.querySelector('.note-math-source')).fontSize").Trim('"') == "13px", "its LaTeX field stays a consistent 13px"); Shot("11-latex"); var around = Js("(() => { const c = getComputedStyle(document.querySelector('.note-math.editing')); return c.boxShadow + ' ' + c.backgroundColor; })()").Trim('"'); Check(around == "none rgba(0, 0, 0, 0)", $"only the field is framed: {around}");
                 Key("a", 65, 2); Check(Field() == $"0-{length} of {length}", $"Ctrl+A in it: {Field()}"); var shown = Js("getComputedStyle(document.querySelector('.note-math-source'), '::selection').backgroundColor").Trim('"'); Check(shown != "rgba(0, 0, 0, 0)" && shown != "transparent", $"and it is seen: {shown}"); Shot("15-latex-all");
                 Pull(At(source, 0.3, 0.2), At(source, 0.6, 0.2)); var part = Field(); Check(part != $"0-{length} of {length}" && !part.StartsWith("closed") && part.Split(' ')[0].Split('-') is [var f0, var f1] && f0 != f1, $"pulled over a part of what is chosen: {part}");
                 Pull(At(source, 0.002, 0.1), (At(source, 0.5, 1).X, At(source, 0.5, 1).Y + 60)); Check(Field() == $"0-{length} of {length}" || Field().StartsWith("0-"), $"pulled from its start out at the bottom: {Field()}"); Shot("12-latex-chosen");
@@ -170,6 +170,91 @@ internal static partial class Program
                     Check(Doc() == over, $"typed {what}: {Doc()}"); Call("SendWebEditorCommand", "undo", new JsonObject()); Check(Doc() == whole, $"undone: {Doc()}");
                     Drag(what + " again", from, to, expected); Key("Delete", 46); Check(Doc().Replace(" / ", "").Replace("x", "") == gone.Replace(" / ", ""), $"deleted {what}: {Doc()}"); Call("SendWebEditorCommand", "undo", new JsonObject()); Check(Doc() == whole, "and undone");
                 }
+                // Dragging around a display formula alone (from side margins, top padding, or the gap below): selects it without moving words.
+                var wb = Box(wide); double wl = (double)wb["l"]!, wr = (double)wb["r"]!, wt = (double)wb["t"]!, wbot = (double)wb["b"]!, wmid = (wt + wbot) / 2;
+                Drag("from left margin across display formula", (wl - 60, wmid), (wr + 60, wmid), "12-15");
+                Check(Carried() == "0 carried, 3 formulas" && Doc() == whole && !Front().FontFamilyBox.IsEnabled, $"margin drag alone: {Carried()}, font box enabled={Front().FontFamilyBox.IsEnabled}");
+                Drag("from gap below up into display formula", (wl + 40, wbot + 4), (wl + 120, wmid), "12-19");
+                Check(Carried() == "0 carried, 3 formulas" && Doc() == whole && Front().FontFamilyBox.IsEnabled, $"gap drag with words: {Carried()}, font box enabled={Front().FontFamilyBox.IsEnabled}");
+                Drag("from words into top padding of display formula", (wl + 300, At("p@0", 0.5, 0.5).Y), (wl + 300, wt + 2), "12-15");
+                // A display formula changes its own font size, keeps it across inline/display switches, undoes, and greys out the font family box.
+                Front().FontPanel.Visibility = Visibility.Visible; Pump(200);
+                Click(At(last, 0.5, 0.5), 1);
+                Check(Chosen() == "26-27 mathBlock" && Front().FontSizeBox.Text == "20" && !Front().FontFamilyBox.IsEnabled && !Front().StyleBox.IsEnabled && !Front().TextToolsGroup.IsEnabled && !Front().ListCreationToolsGroup.IsEnabled,
+                    $"display formula chosen: {Chosen()}, size {Front().FontSizeBox.Text}, font={Front().FontFamilyBox.IsEnabled}, style={Front().StyleBox.IsEnabled}, text={Front().TextToolsGroup.IsEnabled}, lists={Front().ListCreationToolsGroup.IsEnabled}");
+                Call("ApplyWebFontSize", 36d);
+                var lastSize = Js("getComputedStyle(document.querySelectorAll('.note-math-block')[2]).fontSize").Trim('"');
+                var wordSize = Js("getComputedStyle(document.querySelectorAll('p')[0]).fontSize").Trim('"');
+                Check(lastSize == "36px" && wordSize == "20px" && Front().FontSizeBox.Text == "36" && Own() == 20 && !Front().FontFamilyBox.IsEnabled,
+                    $"display formula made 36: formula {lastSize}, words {wordSize}, toolbar {Front().FontSizeBox.Text}, note {Own()}, font box enabled={Front().FontFamilyBox.IsEnabled}");
+                Shot("16-display-formula-36");
+                var barEncoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                barEncoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(Snapshot(Front().FontPanel, 1)));
+                using (var barFile = File.Create(Path.Combine(_output, $"{theme}-17-toolbar-formula.png"))) barEncoder.Save(barFile);
+                Call("SendWebEditorCommand", "undo", new JsonObject());
+                Check(Js("getComputedStyle(document.querySelectorAll('.note-math-block')[2]).fontSize").Trim('"') == "20px" && Front().FontSizeBox.Text == "20", "display formula size undone");
+                Call("SendWebEditorCommand", "redo", new JsonObject());
+                Check(Js("getComputedStyle(document.querySelectorAll('.note-math-block')[2]).fontSize").Trim('"') == "36px", "display formula size redone");
+                Call("SendWebEditorCommand", "switchFormula", new JsonObject());
+                Check(Js("getComputedStyle(document.querySelector('.note-math-inline')).fontSize").Trim('"') == "36px", "switched to inline, keeps 36px");
+                Js("(() => { const e = document.querySelector('.note-surface').editor; let at = -1; e.state.doc.descendants((n, p) => { if (n.type.name === 'mathInline') at = p; }); e.commands.setNodeSelection(at); })()"); Pump(250);
+                Check(!Front().FontFamilyBox.IsEnabled && !Front().StyleBox.IsEnabled && !Front().BoldButton.IsEnabled && !Front().ItalicButton.IsEnabled && !Front().UnderlineButton.IsEnabled && Front().TextToolsGroup.IsEnabled && Front().TextColorButton.IsEnabled && Front().HighlightButton.IsEnabled && Front().ListCreationToolsGroup.IsEnabled,
+                    $"inline formula chosen: font={Front().FontFamilyBox.IsEnabled}, style={Front().StyleBox.IsEnabled}, bold={Front().BoldButton.IsEnabled}, color={Front().TextColorButton.IsEnabled}, lists={Front().ListCreationToolsGroup.IsEnabled}");
+                var inlineBarEncoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                inlineBarEncoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(Snapshot(Front().FontPanel, 1)));
+                using (var barFile = File.Create(Path.Combine(_output, $"{theme}-19-toolbar-inline-formula.png"))) inlineBarEncoder.Save(barFile);
+                Shot("19b-inline-formula-handle");
+                // Dragging the inline formula's grip handle moves it into the paragraph above, keeping its 36px mark, and undoes cleanly.
+                var inlineHandle = At(".note-math-inline .math-drag-handle@0", 0.5, 0.5);
+                var intoWords = At("p@1", 0.05, 0.5);
+                Mouse("mouseMoved", inlineHandle.X, inlineHandle.Y, 0); Pump(100);
+                Mouse("mousePressed", inlineHandle.X, inlineHandle.Y, 1); Pump(60);
+                for (var i = 1; i <= 12; i++) { Mouse("mouseMoved", inlineHandle.X + (intoWords.X - inlineHandle.X) * i / 12, inlineHandle.Y + (intoWords.Y - inlineHandle.Y) * i / 12, 1); Pump(20); }
+                Mouse("mouseReleased", intoWords.X, intoWords.Y, 0); Pump(250);
+                Check(Js("document.querySelectorAll('p')[1].querySelectorAll('.note-math-inline').length") == "1"
+                    && Js("getComputedStyle(document.querySelector('.note-math-inline')).fontSize").Trim('"') == "36px", "inline formula dragged via handle into words above, keeping 36px");
+                Call("SendWebEditorCommand", "undo", new JsonObject());
+                Check(Js("document.querySelectorAll('p')[1].querySelectorAll('.note-math-inline').length") == "0", "inline handle move undone");
+                Call("SendWebEditorCommand", "switchFormula", new JsonObject());
+                Check(Js("getComputedStyle(document.querySelectorAll('.note-math-block')[2]).fontSize").Trim('"') == "36px", "switched back to display, keeps 36px");
+                // Dragging the quiet grip handle moves the display formula cleanly to the top, keeping its size, and undoes in one step.
+                var handlePos = At(".math-drag-handle@2", 0.5, 0.5);
+                var topTarget = At(first, 0.5, 0.1);
+                Mouse("mouseMoved", handlePos.X, handlePos.Y, 0); Pump(150);
+                Mouse("mousePressed", handlePos.X, handlePos.Y, 1); Pump(60);
+                for (var i = 1; i <= 14; i++) { Mouse("mouseMoved", handlePos.X + (topTarget.X - handlePos.X) * i / 14, handlePos.Y + (topTarget.Y - handlePos.Y) * i / 14, 1); Pump(20); }
+                Shot("21-formula-handle-dragging");
+                Mouse("mouseReleased", topTarget.X, topTarget.Y, 0); Pump(250);
+                var movedFirstLatex = Js("document.querySelector('.note-surface').editor.state.doc.child(0).attrs.latex").Trim('"');
+                var movedFirstSize = Js("getComputedStyle(document.querySelectorAll('.note-math-block')[0]).fontSize").Trim('"');
+                Check(movedFirstLatex.StartsWith("E =") && movedFirstSize == "36px", $"dragged via handle to top: latex='{movedFirstLatex}', size={movedFirstSize}");
+                Call("SendWebEditorCommand", "undo", new JsonObject());
+                var restoredFirstLatex = Js("document.querySelector('.note-surface').editor.state.doc.child(0).attrs.latex").Trim('"');
+                Check(restoredFirstLatex.StartsWith("A ="), $"handle move undone: first='{restoredFirstLatex[..Math.Min(12, restoredFirstLatex.Length)]}'");
+                Click(At("p@0", 0.3, 0.5), 1);
+                Check(Front().FontFamilyBox.IsEnabled && Front().StyleBox.IsEnabled && Front().TextToolsGroup.IsEnabled && Front().ListCreationToolsGroup.IsEnabled && Front().BoldButton.IsEnabled && Front().FontSizeBox.Text == "20",
+                    $"back on words: font={Front().FontFamilyBox.IsEnabled}, style={Front().StyleBox.IsEnabled}, text={Front().TextToolsGroup.IsEnabled}, lists={Front().ListCreationToolsGroup.IsEnabled}, bold={Front().BoldButton.IsEnabled}, size {Front().FontSizeBox.Text}");
+                var barEnabledEncoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                barEnabledEncoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(Snapshot(Front().FontPanel, 1)));
+                using (var barFile = File.Create(Path.Combine(_output, $"{theme}-18-toolbar-words.png"))) barEnabledEncoder.Save(barFile);
+                // A very large inline formula stays inside the 708 px column when switching from Full width back to regular width.
+                Js("""
+                  (() => { const e = document.querySelector('.note-surface').editor;
+                  e.commands.setContent({ type: 'doc', content: [
+                    { type: 'paragraph', content: [{ type: 'text', text: 'Wide formula below:' }] },
+                    { type: 'paragraph', content: [{ type: 'mathInline', attrs: { latex: '\\boxed{f(x) = \\frac{3x^4 - 7x^2 + 12}{\\sqrt{x^2 + 9}} + \\int_0^x e^{-t^2}\\,dt}' }, marks: [{ type: 'textStyle', attrs: { fontSize: '48px' } }] }] }
+                  ] }); })()
+                  """); Pump(700);
+                typeof(Scriblucent.NoteEditorWindow).GetField("_isFullWidth", Hidden)!.SetValue(Front(), true); Call("PostWebEditorOptions"); Pump(300);
+                typeof(Scriblucent.NoteEditorWindow).GetField("_isFullWidth", Hidden)!.SetValue(Front(), false); Call("PostWebEditorOptions"); Pump(400);
+                var fit = JsonNode.Parse(Js("""
+                  (() => { const p = document.querySelectorAll('.note-surface p')[1], f = p.querySelector('.note-math-inline');
+                    const pr = p.getBoundingClientRect(), fr = f.getBoundingClientRect(), ed = document.getElementById('editor');
+                    return { wide: f.classList.contains('math-wide'), rightGap: Math.round(fr.right - pr.right), pageOverflow: ed.scrollWidth - ed.clientWidth, scroll: f.scrollWidth - f.clientWidth }; })()
+                  """))!;
+                Check((bool)fit["wide"]! && (double)fit["rightGap"]! <= 1 && (double)fit["pageOverflow"]! <= 1 && (double)fit["scroll"]! > 20,
+                    $"huge inline formula stays inside column after Full width off: {fit.ToJsonString()}");
+                Shot("20-wide-inline-formula");
             }
         }
 

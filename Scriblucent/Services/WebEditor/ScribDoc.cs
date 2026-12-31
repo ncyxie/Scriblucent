@@ -173,7 +173,9 @@ internal static class ScribDoc
             "noteEmbed" => count == 0 && Guid.TryParse(Text(Value(attrs, "note")), out _) && (Text(Value(attrs, "block")) is not { } block || Guid.TryParse(block, out _)),
             "footnoteRef" => Guid.TryParse(Text(Value(attrs, "id")), out _),
             "footnote" => count > 0 && Guid.TryParse(Text(Value(attrs, "id")), out _),
-            "mathInline" or "mathBlock" => Text(Value(attrs, "latex")) is not null,
+            "mathInline" => Text(Value(attrs, "latex")) is not null,
+            "mathBlock" => Text(Value(attrs, "latex")) is not null
+                && (Value(attrs, "fontSize") is not { } blockSize || Text(blockSize) is { Length: > 0 and <= 32 } css && ScribDocFlowBuilder.FontSize(css) is > 0 and <= 300),
             "listItem" or "taskItem" => first == "paragraph",
             "table" => count > 0 && ScribDocTables.TryRead(JsonObject.Create(node)!, out _),
             "image" => attrs is { } image && ScribDocImages.Valid(JsonObject.Create(image)!),
@@ -244,7 +246,7 @@ internal static class ScribDoc
         ("listItem", "margin"), ("taskItem", "checked margin"), ("codeBlock", "language"), ("table", "cellSpacing"),
         ("tableCell tableHeader", "colspan rowspan colwidth align shading padding borderWidths borderColor"),
         ("image", "mediaId src width height lockAspect wrap side offsetX offsetY zIndex caption positioning"),
-        ("callout", "kind title icon iconSrc tint titleColor"), ("mathInline mathBlock", "latex"),
+        ("callout", "kind title icon iconSrc tint titleColor"), ("mathInline", "latex"), ("mathBlock", "latex fontSize"),
         ("footnoteRef footnote", "id"), ("toggle", "level"), ("columns", "weights width"), ("attachment", "mediaId src name size mime"),
         ("noteEmbed", "note title block heading nth of"));
 

@@ -1,11 +1,16 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Editor, JSONContent } from '@tiptap/core';
 import { NodeSelection } from '@tiptap/pm/state';
+import { compact } from '../src/compact';
+import { clearFormatting, currentFontSize, setFontSize } from '../src/keymap';
 import { formulaState, switchFormula } from '../src/math';
+import { showNoteFont } from '../src/noteFont';
+import { toolbarState } from '../src/state';
 import { doc, makeEditor, p, t } from './helpers';
 
 const editors: Editor[] = [];
-afterEach(() => editors.splice(0).forEach(e => e.destroy()));
+beforeEach(() => showNoteFont({ fontSize: 14, fontFamily: 'Calibri' }));
+afterEach(() => { editors.splice(0).forEach(e => e.destroy()); showNoteFont({ fontSize: 14, fontFamily: 'Calibri' }); });
 const inline: JSONContent = { type: 'mathInline', attrs: { latex: 'x^2' } }, block: JSONContent = { type: 'mathBlock', attrs: { latex: 'x^2' } };
 /** A note with its formula selected. */
 function make(...content: JSONContent[]) {
@@ -53,5 +58,55 @@ describe('a formula changes its place', () => {
     const editor = make({ type: 'toggle', content: [{ type: 'toggleTitle', content: [t('So '), inline] }, { type: 'toggleBody', content: [p()] }] });
     expect(formulaState(editor.state)).toEqual({ block: false, canChange: false });
     expect(change(editor)).toBe(false);
+  });
+  it('keeps its font size when switching between display and inline', () => {
+    const editor = make(p(t('above')), { type: 'mathBlock', attrs: { latex: 'x^2', fontSize: '24px' } }, p(t('below')));
+    expect(change(editor)).toBe(true);
+    const inLine = editor.state.doc.child(1).firstChild!;
+    expect(inLine.type.name).toBe('mathInline');
+    expect(inLine.marks.find(m => m.type.name === 'textStyle')?.attrs.fontSize).toBe('24px');
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, editor.state.doc.child(0).nodeSize + 1)));
+    expect(change(editor)).toBe(true);
+    expect(editor.state.doc.child(1).type.name).toBe('mathBlock');
+    expect(editor.state.doc.child(1).attrs.fontSize).toBe('24px');
+  });
+});
+
+describe('a display formula changes its size', () => {
+  it('takes a font size when chosen alone, shows it in the toolbar, and undoes cleanly', () => {
+    const editor = make(p(t('above')), block, p(t('below')));
+    expect(toolbarState(editor)).toMatchObject({ fontSize: '14px', mixedFontSize: false, formulaOnly: true });
+    expect(currentFontSize(editor)).toBe(14);
+    expect(setFontSize(editor, 24)).toBe(true);
+    expect(editor.state.doc.child(1).attrs.fontSize).toBe('24px');
+    expect(toolbarState(editor)).toMatchObject({ fontSize: '24px', mixedFontSize: false, formulaOnly: true });
+    expect(currentFontSize(editor)).toBe(24);
+    expect(editor.view.dom.querySelector<HTMLElement>('.note-math-block')!.style.fontSize).toBe('24px');
+    editor.commands.undo();
+    expect(editor.state.doc.child(1).attrs.fontSize).toBeNull();
+    expect(toolbarState(editor)).toMatchObject({ fontSize: '14px', formulaOnly: true });
+    expect(compact(editor.state.doc.child(1))).toEqual({ type: 'mathBlock', attrs: { latex: 'x^2' } });
+  });
+  it('changes with words in a larger selection and reports mixed sizes', () => {
+    const editor = make(p(t('above')), block, p(t('below')));
+    setFontSize(editor, 24);
+    editor.commands.selectAll();
+    expect(toolbarState(editor)).toMatchObject({ mixedFontSize: true, formulaOnly: false });
+    setFontSize(editor, 20);
+    // Whole note moved to 20px, so the display formula drops its redundant fontSize attribute.
+    expect(editor.state.doc.child(1).attrs.fontSize).toBeNull();
+    expect(toolbarState(editor)).toMatchObject({ fontSize: '20px', mixedFontSize: false, formulaOnly: false });
+    editor.commands.undo();
+    expect(editor.state.doc.child(1).attrs.fontSize).toBe('24px');
+  });
+  it('clears its size on clearFormatting and reports formulaOnly / blockFormulaOnly accurately', () => {
+    const editor = make(p(t('above')), { type: 'mathBlock', attrs: { latex: 'x^2', fontSize: '28px' } }, p(t('below')));
+    expect(toolbarState(editor)).toMatchObject({ formulaOnly: true, blockFormulaOnly: true });
+    clearFormatting(editor);
+    expect(editor.state.doc.child(1).attrs.fontSize).toBeNull();
+    editor.commands.setTextSelection({ from: 1, to: 4 });
+    expect(toolbarState(editor)).toMatchObject({ formulaOnly: false, blockFormulaOnly: false });
+    const inlineEditor = make(p(t('a '), inline, t(' b')));
+    expect(toolbarState(inlineEditor)).toMatchObject({ formulaOnly: true, blockFormulaOnly: false });
   });
 });

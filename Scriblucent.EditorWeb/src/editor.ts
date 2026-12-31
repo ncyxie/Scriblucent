@@ -39,7 +39,7 @@ import { isCommand, isPictureAction, isTableAction, type Command, type HostMessa
 import { blockLink, goToBlock, goToHeading, freshBlockSlice } from './anchors';
 import { insertContainer } from './containers';
 import { wrapInCallout } from './callout';
-import { formulaState, insertFormula, switchFormula, targetFormulaContext } from './math';
+import { formulaState, insertFormula, refreshFormulas, switchFormula, targetFormulaContext } from './math';
 import { onNoteAction, audioState, insertAttachment } from './attachments';
 import { inHostOrder } from './hostMessages';
 import { insertEmbed, onEmbeds, showEmbeds } from './embeds';
@@ -316,6 +316,7 @@ function relayout() {
   refreshPictures(editor);
   refreshTables(editor);
   refreshListLayout();
+  refreshFormulas(editor.view.dom);
 }
 
 /** Formatting from the toolbar; it is its own undo step (undoSteps.ts). */
@@ -799,7 +800,7 @@ editor = createEditor(undefined);
 guardHalfLoaded(editor.view.dom);
 document.addEventListener('note-layout', () => {
   if (loading || editor.isDestroyed) return;
-  refreshPictures(editor); refreshTables(editor); refreshImageWrap(editor.view, true);
+  refreshPictures(editor); refreshTables(editor); refreshImageWrap(editor.view, true); refreshFormulas(editor.view.dom);
   relayoutSpelling(editor); refreshFindHighlights(editor);
 });
 // For probes and diagnostics (DevTools in Debug builds).

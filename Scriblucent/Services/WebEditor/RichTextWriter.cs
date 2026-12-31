@@ -127,7 +127,7 @@ internal sealed class RichTextWriter
                 Line(string.Concat(Children(block).Select(node => ScribDoc.Text(node["text"]))), place with { Fill = Mixed("7F7F7F", 0.12) }, 3, 3, CodeFont, _size * 0.93);
                 break;
             case "mathBlock":
-                Line(ScribDoc.Text(attrs?["latex"]) ?? "", place with { Align = "center" }, 4, 4, MathFont, italic: true);
+                Line(ScribDoc.Text(attrs?["latex"]) ?? "", place with { Align = "center" }, 4, 4, MathFont, ScribDocFlowBuilder.FontSize(attrs?["fontSize"]), italic: true);
                 break;
             case "attachment":
                 Line("[" + (ScribDoc.Text(attrs?["name"]) ?? "Attachment") + "]", place, 4, 4);

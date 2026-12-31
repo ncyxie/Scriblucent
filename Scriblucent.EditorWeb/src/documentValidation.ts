@@ -45,6 +45,11 @@ export function validatedDocument(schema: Schema, doc: JSONContent): Node {
       const width = node.attrs?.width;
       if (width != null && (typeof width !== 'number' || !Number.isFinite(width) || width <= 0 || width > 100000)) throw new Error('Invalid column layout width');
     }
+    if (node.type === 'mathBlock' && node.attrs?.fontSize != null) {
+      const fs = node.attrs.fontSize;
+      const parsed = typeof fs === 'string' ? parseFloat(fs) : NaN;
+      if (typeof fs !== 'string' || !fs || fs.length > 32 || !Number.isFinite(parsed) || parsed <= 0 || parsed > 300) throw new Error('Invalid formula size');
+    }
     if (node.type === 'image') {
       validateImage(node.attrs ?? {});
       const id=String(node.attrs!.mediaId).replaceAll('-','').toLowerCase();

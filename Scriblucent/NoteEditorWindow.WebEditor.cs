@@ -577,8 +577,15 @@ public partial class NoteEditorWindow
         _webToolbarState = state;
         if (ListRemoveButton is null) return;
         UpdateWebPictureToolbar();
-        FontToolsGroup.IsEnabled = TextToolsGroup.IsEnabled = InsertToolsGroup.IsEnabled = WebSelectedPicture is null;
-        ListCreationToolsGroup.IsEnabled = WebSelectedPicture is null;
+        var picture = WebSelectedPicture is not null;
+        var formulaOnly = WebStateFlag("formulaOnly");
+        var blockFormulaOnly = WebStateFlag("blockFormulaOnly");
+        FontToolsGroup.IsEnabled = InsertToolsGroup.IsEnabled = !picture;
+        TextToolsGroup.IsEnabled = !picture && !blockFormulaOnly;
+        ListCreationToolsGroup.IsEnabled = !picture && !blockFormulaOnly;
+        StyleBox.IsEnabled = !formulaOnly;
+        FontFamilyBox.IsEnabled = !formulaOnly;
+        BoldButton.IsEnabled = ItalicButton.IsEnabled = UnderlineButton.IsEnabled = !formulaOnly;
         EditorChromeContext.SetIsActive(BoldButton, WebStateFlag("bold"));
         EditorChromeContext.SetIsActive(ItalicButton, WebStateFlag("italic"));
         EditorChromeContext.SetIsActive(UnderlineButton, WebStateFlag("underline"));

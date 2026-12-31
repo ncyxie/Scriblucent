@@ -1,6 +1,6 @@
 import { Extension, type Editor } from '@tiptap/core';
-import { Plugin } from '@tiptap/pm/state';
-import { followText, isBlank, type NoteFont } from './noteFont';
+import { NodeSelection, Plugin } from '@tiptap/pm/state';
+import { NoteFontStep, followText, isBlank, noteFontOf, type NoteFont } from './noteFont';
 import { WordFontSizes, indentTabCount, noteOptions, sizeOf } from './options';
 import { changeBlocks, indentBlocks, wholeBlocksSelected } from './paragraphs';
 import { itemAt, listTab } from './lists';
@@ -13,6 +13,11 @@ export function steppedFontSize(current: number, direction: 1 | -1): number {
 }
 
 export function currentFontSize(editor: Editor): number {
+  const { selection } = editor.state;
+  if (selection instanceof NodeSelection && selection.node.type.name === 'mathBlock')
+    return sizeOf(selection.node.attrs.fontSize);
+  if (selection instanceof NodeSelection && selection.node.type.name === 'mathInline')
+    return sizeOf(selection.node.marks.find(mark => mark.type.name === 'textStyle')?.attrs.fontSize);
   return sizeOf(editor.getAttributes('textStyle').fontSize);
 }
 
@@ -25,7 +30,22 @@ export function setFontSize(editor: Editor, size: number) {
 export function setNoteFont(editor: Editor, font: NoteFont) {
   const chain = editor.chain().focus();
   if (!isBlank(editor.state.doc))
-    return chain.setMark('textStyle', font.fontSize ? { fontSize: `${font.fontSize}px` } : { ...font }).command(({ tr }) => { if (tr.docChanged) followText(editor.state, tr); return true; }).run();
+    return chain.setMark('textStyle', font.fontSize ? { fontSize: `${font.fontSize}px` } : { ...font }).command(({ tr }) => {
+      if (tr.docChanged) {
+        followText(editor.state, tr);
+        // Keep display formulas unset when they match the note's own size, so whole-note resizes stay compact.
+        if (font.fontSize) {
+          const step = tr.steps.filter(item => item instanceof NoteFontStep).pop();
+          const noteSize = `${step?.after.fontSize ?? noteFontOf(editor.state).fontSize ?? noteOptions.fontSize}px`;
+          const { from, to } = tr.selection;
+          tr.doc.nodesBetween(from, to, (node, pos) => {
+            if (node.type.name === 'mathBlock' && pos >= from && pos + node.nodeSize <= to && node.attrs.fontSize === noteSize)
+              tr.setNodeAttribute(pos, 'fontSize', null);
+          });
+        }
+      }
+      return true;
+    }).run();
   return chain.command(({ tr, state }) => {
     // The first words are typed in the note's own letters; a colour or bold chosen for them stays.
     const waiting = (tr.storedMarks ?? state.storedMarks)?.map(mark =>

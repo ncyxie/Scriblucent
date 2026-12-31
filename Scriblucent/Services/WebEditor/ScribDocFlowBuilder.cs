@@ -169,10 +169,7 @@ internal static class ScribDocFlowBuilder
         "blockquote" => BuildQuote(block),
         "codeBlock" => BuildCode(block),
         "callout" => BuildCallout(block),
-        "mathBlock" => new Paragraph(new Run(ScribDoc.Text(Attrs(block)?["latex"]) ?? string.Empty))
-        {
-            Margin = new Thickness(0, 4, 0, 4), TextAlignment = TextAlignment.Center, FontFamily = MathFont, FontStyle = FontStyles.Italic
-        },
+        "mathBlock" => BuildMathBlock(block),
         "horizontalRule" => new Paragraph
         {
             Margin = new Thickness(0, 6, 0, 6),
@@ -259,6 +256,17 @@ internal static class ScribDocFlowBuilder
         });
         AddBlocks(section.Blocks, block["content"] as JsonArray);
         return section;
+    }
+
+    private static Paragraph BuildMathBlock(JsonObject block)
+    {
+        var attrs = Attrs(block);
+        var paragraph = new Paragraph(new Run(ScribDoc.Text(attrs?["latex"]) ?? string.Empty))
+        {
+            Margin = new Thickness(0, 4, 0, 4), TextAlignment = TextAlignment.Center, FontFamily = MathFont, FontStyle = FontStyles.Italic
+        };
+        if (FontSize(attrs?["fontSize"]) is { } size) paragraph.FontSize = size;
+        return paragraph;
     }
 
     /// <summary>A code block: its plain text in the monospace font on a tinted background.</summary>
@@ -408,13 +416,15 @@ internal static class ScribDocFlowBuilder
     }
 
     /// <summary>Font sizes are CSS lengths in the page ("14px"); bare numbers are DIPs too.</summary>
-    internal static double? FontSize(JsonNode? value)
+    internal static double? FontSize(JsonNode? value) => FontSize(value?.ToString());
+
+    internal static double? FontSize(string? value)
     {
-        var text = value?.ToString().Trim();
+        var text = value?.Trim();
         if (string.IsNullOrEmpty(text)) return null;
         if (text.EndsWith("px", StringComparison.OrdinalIgnoreCase)) text = text[..^2];
         return double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var size)
-            && size > 0 ? Math.Clamp(size, 1, 300) : null;
+            && double.IsFinite(size) && size > 0 ? Math.Clamp(size, 1, 300) : null;
     }
 
     internal static Color? TryColor(string? value)

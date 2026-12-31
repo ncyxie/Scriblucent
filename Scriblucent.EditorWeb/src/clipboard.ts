@@ -19,7 +19,9 @@ export function selectionFragment(editor: Editor) {
   const inherit = (node: PMNode, size=noteOptions.fontSize): PMNode => {
     if(node.type.name==='codeBlock')return node; // Its schema deliberately excludes text marks.
     if(node.type.name==='heading')size*=HeadingScale[Math.min(6,Math.max(1,node.attrs.level))-1];
-    if (node.isText || node.type.name === 'image') {
+    if (node.type.name === 'mathBlock')
+      return node.attrs.fontSize ? node : node.type.create({ ...node.attrs, fontSize: `${size}px` });
+    if (node.isText || node.type.name === 'image' || node.type.name === 'mathInline') {
       const style = node.marks.find(m => m.type.name === 'textStyle');
       const code=node.marks.some(m=>m.type.name==='code');
       const attrs = { ...style?.attrs, fontFamily: style?.attrs.fontFamily ?? (code?'Consolas':noteOptions.fontFamily),

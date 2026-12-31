@@ -85,9 +85,12 @@ function addMark({ tr }: CommandProps, type: MarkType, attributes: Record<string
   reformat(tr, {
     marks: (node, parent) => (parent.type.allowsMarkType(type)
       ? type.create({ ...node.marks.find(mark => mark.type === type)?.attrs, ...attributes }).addToSet(node.marks) : node.marks),
-    // An empty line among the words takes their letters too, and so their height.
+    // An empty line among the words takes their letters too, and so their height; display formulas take a size.
     attrs: block => {
-      if (type.name !== 'textStyle' || block.attrs.emptyMarks === undefined || block.content.size) return null;
+      if (type.name !== 'textStyle') return null;
+      if (block.type.name === 'mathBlock' && attributes.fontSize !== undefined)
+        return block.attrs.fontSize !== attributes.fontSize ? { fontSize: attributes.fontSize } : null;
+      if (block.attrs.emptyMarks === undefined || block.content.size) return null;
       const marks = ((block.attrs.emptyMarks ?? []) as unknown[]).map(mark => tr.doc.type.schema.markFromJSON(mark));
       return { emptyMarks: type.create({ ...marks.find(mark => mark.type === type)?.attrs, ...attributes }).addToSet(marks).map(mark => mark.toJSON()) };
     },
@@ -127,7 +130,13 @@ export const BulkFormatting = Extension.create({
     setMark: (typeOrName, attributes = {}) => props => {
       const type = getMarkType(typeOrName, props.state.schema);
       // Asked before the change: the answer is about the text as it is.
-      const possible = library.setMark(typeOrName, attributes)({ ...props, dispatch: undefined });
+      let possible = library.setMark(typeOrName, attributes)({ ...props, dispatch: undefined });
+      if (!possible && type.name === 'textStyle' && attributes.fontSize !== undefined && !props.state.selection.empty) {
+        props.state.doc.nodesBetween(props.state.selection.from, props.state.selection.to, node => {
+          if (node.type.name === 'mathBlock') possible = true;
+          return !possible;
+        });
+      }
       if (!props.dispatch) return possible;
       if (props.tr.selection.empty) props.tr.addStoredMark(type.create({ ...getMarkAttributes(props.state, type), ...attributes }));
       else addMark(props, type, attributes);
@@ -136,13 +145,19 @@ export const BulkFormatting = Extension.create({
     unsetMark: (typeOrName, options) => props => {
       if (!props.dispatch || props.tr.selection.empty) return library.unsetMark(typeOrName, options)(props);
       const type = getMarkType(typeOrName, props.state.schema);
-      reformat(props.tr, { marks: node => without(node.marks, mark => mark.type === type) });
+      reformat(props.tr, {
+        marks: node => without(node.marks, mark => mark.type === type),
+        attrs: block => (type.name === 'textStyle' && block.type.name === 'mathBlock' && block.attrs.fontSize != null ? { fontSize: null } : null),
+      });
       props.tr.removeStoredMark(type);
       return true;
     },
     unsetAllMarks: (options = {}) => ({ tr, dispatch, editor }) => {
       const keep = options.ignoreClearable ? [] : editor.extensionManager.nonClearableMarks;
-      if (dispatch && !tr.selection.empty) reformat(tr, { marks: node => without(node.marks, mark => !keep.includes(mark.type.name)) });
+      if (dispatch && !tr.selection.empty) reformat(tr, {
+        marks: node => without(node.marks, mark => !keep.includes(mark.type.name)),
+        attrs: block => (block.type.name === 'mathBlock' && block.attrs.fontSize != null ? { fontSize: null } : null),
+      });
       return true;
     },
     removeEmptyTextStyle: () => ({ tr }) => {

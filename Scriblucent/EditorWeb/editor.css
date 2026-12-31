@@ -342,20 +342,20 @@ body.read-only::before {
 @keyframes note-menu-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes note-menu-rise { from { transform: translateY(6px) scale(0.96); } to { transform: none; } }
 /* What scrolls inside a note or a menu has the app's scrollbar: 6 px, rounded, 6 from the edge, in the theme's colours. */
-:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar { width: 12px; height: 8px; }
-:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-track { background: transparent; }
-:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-thumb {
+:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block > .note-math-rendered, .note-math-inline.math-wide)::-webkit-scrollbar { width: 12px; height: 8px; }
+:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block > .note-math-rendered, .note-math-inline.math-wide)::-webkit-scrollbar-track { background: transparent; }
+:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block > .note-math-rendered, .note-math-inline.math-wide)::-webkit-scrollbar-thumb {
   border: 1px solid transparent;
   border-inline-width: 0 6px;
   border-radius: 3px 9px 9px 3px / 4px;
   background: var(--scroll-thumb, rgba(127, 127, 127, 0.6)) padding-box;
 }
-:is(.tableWrapper, .note-math-block)::-webkit-scrollbar-thumb { border-width: 1px; border-radius: 4px; }
+:is(.tableWrapper, .note-math-block > .note-math-rendered, .note-math-inline.math-wide)::-webkit-scrollbar-thumb { border-width: 1px; border-radius: 4px; }
 /* Clear of the round corners. */
 :is(.slash-menu, .note-math-source, .embed-parts)::-webkit-scrollbar-track { margin-block: 8px; }
-:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover, rgba(127, 127, 127, 0.75)); }
-:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-thumb:active { background-color: var(--scroll-thumb-pressed, rgba(127, 127, 127, 0.9)); }
-:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-button { display: none; height: 0; }
+:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block > .note-math-rendered, .note-math-inline.math-wide)::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover, rgba(127, 127, 127, 0.75)); }
+:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block > .note-math-rendered, .note-math-inline.math-wide)::-webkit-scrollbar-thumb:active { background-color: var(--scroll-thumb-pressed, rgba(127, 127, 127, 0.9)); }
+:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block > .note-math-rendered, .note-math-inline.math-wide)::-webkit-scrollbar-button { display: none; height: 0; }
 
 /* Callouts: Obsidian's kinds and colours, tinted behind the text, the title in the kind's colour. */
 .note-surface .note-callout {
@@ -419,21 +419,61 @@ body.read-only::before {
 
 /* Formulas: drawn by KaTeX; the source shows while it loads, and in place while it is edited. */
 .note-math { cursor: default; border-radius: 4px; }
-.note-math-inline { padding: 0 1px; }
-.note-math-block { display: block; margin: 0.4em 0; padding: 0.3em 0.5em; text-align: center; overflow-x: auto; overflow-y: hidden; }
+.note-math-inline { position: relative; padding: 0 1px; }
+.note-math-inline.math-wide { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; box-sizing: border-box; }
+.note-math-block { position: relative; display: block; margin: 0.4em 0; padding: 0.3em 0.5em; text-align: center; }
+.note-math-block > .note-math-rendered { overflow-x: auto; overflow-y: hidden; }
+.note-math-block.dragging, .note-math-inline.dragging { opacity: 0.35; }
+.math-drag-handle {
+  position: absolute; left: 4px; top: 50%; transform: translateY(-50%); z-index: 2;
+  display: grid; place-items: center; width: 24px; height: 28px; padding: 0; border: 0; border-radius: 7px;
+  background: transparent; color: var(--text-secondary, rgba(127, 127, 127, 0.8));
+  cursor: grab; opacity: 0; user-select: none;
+  transition: opacity 140ms ease-out, background-color 160ms ease-out, color 160ms ease-out, transform 140ms cubic-bezier(.215, .61, .355, 1);
+}
+.note-math-inline > .math-drag-handle {
+  background: linear-gradient(var(--action-top, var(--menu-background)), var(--action-body, var(--menu-background)) 42%, var(--action-bottom, var(--menu-background)));
+  color: var(--action-foreground, var(--text-secondary));
+  box-shadow: inset 0 1px var(--action-edge, transparent), 0 2px 5px rgba(0, 0, 0, 0.09);
+}
+.note-math-inline:not(.math-wide) > .math-drag-handle { left: -23px; width: 20px; height: 24px; }
+/* Keeps hover alive across the 3 px breathing gap between an inline formula's rim and its handle. */
+.note-math-inline:not(.math-wide) > .math-drag-handle::before { content: ''; position: absolute; top: 0; bottom: 0; right: -5px; width: 5px; }
+.math-drag-handle svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.note-math-inline:not(.math-wide) > .math-drag-handle svg { width: 13px; height: 13px; }
+.note-math:is(:hover, .selected, .dragging) > .math-drag-handle, .math-drag-handle:focus-visible { opacity: 1; }
+.math-drag-handle:hover { background: var(--selection); color: var(--link); }
+.note-math-inline > .math-drag-handle:hover {
+  background: linear-gradient(var(--action-active-top, var(--selection)), var(--action-active-body, var(--selection)) 42%, var(--action-active-bottom, var(--selection)));
+  color: var(--action-active, var(--link));
+}
+.math-drag-handle:active { cursor: grabbing; transform: translateY(-50%) scale(0.96); }
+.math-drag-handle:focus-visible { outline: none; box-shadow: var(--chosen-near); }
+.reduced-motion .math-drag-handle { transition: none; }
+.reduced-motion .math-drag-handle:active { transform: translateY(-50%); }
+.note-math.editing > .math-drag-handle, :is(.output-mode, .read-only) .math-drag-handle { display: none; }
+.math-drop-marker { position: fixed; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--rim-top, var(--link)), var(--rim-body, var(--link)) 50%, var(--rim-bottom, var(--link))); pointer-events: none; z-index: 1000; }
+.math-drop-marker.inline-drop { width: 3px; background: linear-gradient(var(--rim-top, var(--link)), var(--rim-body, var(--link)) 42%, var(--rim-bottom, var(--link))); }
+body.formula-dragging, body.formula-dragging * { cursor: grabbing !important; user-select: none; }
+/* KaTeX's internal struts reach far above superscripts; only the formula box itself takes pointer hits. */
+.note-math-rendered .katex * { pointer-events: none; }
 /* Its letters' own line (0.903em up, 0.272em down) and what reaches out of it; room beside it that moves nothing. */
 .note-math-inline .katex { padding: calc(max(0px, var(--above) - 0.903em) + 1px) 2px calc(max(0px, var(--below) - 0.272em) + 1px); margin: 0 -2px; border-radius: 4px; }
-:is(.note-math-block, .note-math:not(:has(.katex))):hover:not(.formula-in-selection, .editing), .note-math-inline:hover:not(.formula-in-selection, .editing) .katex { background: var(--menu-hover, rgba(127, 127, 127, 0.12)); }
-:is(.note-math-block, .note-math:not(:has(.katex))).selected:not(.editing), .note-math-inline.selected:not(.editing) .katex { box-shadow: var(--chosen); }
+.note-math-inline.math-wide .katex { display: inline-block; margin: 0; padding: calc(max(0px, var(--above) - 0.903em) + 2px) 2px calc(max(0px, var(--below) - 0.272em) + 2px); }
+:is(.note-math-block, .note-math-inline.math-wide, .note-math:not(:has(.katex))):hover:not(.formula-in-selection, .selected, .editing), .note-math-inline:not(.math-wide):hover:not(.formula-in-selection, .selected, .editing) .katex { background: var(--menu-hover, rgba(127, 127, 127, 0.12)); }
+:is(.note-math-block, .note-math-inline.math-wide, .note-math:not(:has(.katex))).selected:not(.editing), .note-math-inline:not(.math-wide).selected:not(.editing) .katex { box-shadow: var(--chosen); }
 /* In a selection a formula is coloured as one piece, not by the pieces it is drawn with (its LaTeX, being edited, is words). */
 .note-math :not(.note-math-source)::selection { background: transparent; }
-.note-math-block.formula-in-selection, .note-math-inline.formula-in-selection :is(.katex, .empty, .error) { background: var(--selection); }
-.note-math-inline.formula-in-selection .katex { padding-inline: 1px; margin-inline: -1px; border-radius: 0; }
+.note-math-block.formula-in-selection, .note-math-inline.math-wide.formula-in-selection, .note-math-inline:not(.math-wide).formula-in-selection :is(.katex, .empty, .error) { background: var(--selection); }
+.note-math-inline:not(.math-wide).formula-in-selection .katex { padding-inline: 1px; margin-inline: -1px; border-radius: 0; }
 .note-math-rendered.empty, .note-math-rendered.error { color: var(--text-secondary, inherit); font-style: italic; }
 .note-math-rendered .katex-display { margin: 0; }
 .note-math-source {
   font-family: Consolas, "Cascadia Mono", monospace;
-  font-size: 0.93em;
+  font-size: 13px;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.45;
   color: inherit;
   /* The editor hides the browser's caret where it draws its own; a field shows its own caret. */
   caret-color: var(--foreground) !important;
@@ -533,7 +573,7 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .attachment-volume-row { display:flex; align-items:center; gap:12px; padding:8px 10px; color:var(--menu-foreground); }
 .attachment-volume { min-width:0; flex:1; width:90px; accent-color:var(--link); }
 :is(.output-mode,.read-only) .note-attachment :is(.attachment-actions,.attachment-menu) { display:none; }
-.note-math-block .note-math-source { display: block; width: 100%; min-height: calc(2lh + 6px); max-height: 50vh; margin-bottom: 0.4em; resize: none; text-align: left; }
+.note-math-block .note-math-source { display: block; width: 100%; min-height: calc(2lh + 6px); max-height: 50vh; margin-bottom: 8px; resize: none; text-align: left; }
 .output-mode .note-math { background: none; box-shadow: none; }
 .slash-item {
   min-height: 36px;

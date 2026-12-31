@@ -61,6 +61,17 @@ const latexAttribute = {
   },
 };
 
+const blockAttributes = {
+  ...latexAttribute,
+  fontSize: {
+    default: null,
+    parseHTML: (element: HTMLElement) => element.style.fontSize || element.getAttribute('data-font-size') || null,
+    renderHTML: (attributes: Record<string, unknown>) => attributes.fontSize
+      ? { 'data-font-size': String(attributes.fontSize), style: `font-size: ${attributes.fontSize}` }
+      : {},
+  },
+};
+
 export const MathInline = Node.create({
   name: 'mathInline',
   group: 'inline',
@@ -72,6 +83,23 @@ export const MathInline = Node.create({
   // Copied as its source, so it reads as LaTeX wherever it is pasted.
   renderHTML: ({ node, HTMLAttributes }) => ['span', { ...HTMLAttributes, 'data-math-inline': '' }, `$${node.attrs.latex}$`],
   addNodeView: () => ({ node, view, getPos }) => new MathView(node, view, getPos as () => number | undefined, false),
+  addProseMirrorPlugins() {
+    return [new Plugin({
+      view(view) {
+        let frame = 0;
+        const schedule = () => {
+          if (frame || !view.dom.querySelector('.note-math-inline')) return;
+          frame = requestAnimationFrame(() => { frame = 0; if (!view.isDestroyed) refreshFormulas(view.dom); });
+        };
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+        observer?.observe(view.dom);
+        return {
+          update(nextView, prevState) { if (prevState.doc !== nextView.state.doc) schedule(); },
+          destroy() { cancelAnimationFrame(frame); observer?.disconnect(); },
+        };
+      },
+    })];
+  },
 });
 
 export const MathBlock = Node.create({
@@ -79,7 +107,7 @@ export const MathBlock = Node.create({
   group: 'block',
   atom: true,
   selectable: true,
-  addAttributes: () => latexAttribute,
+  addAttributes: () => blockAttributes,
   parseHTML: () => [{ tag: 'div[data-math-block]' }],
   renderHTML: ({ node, HTMLAttributes }) => ['div', { ...HTMLAttributes, 'data-math-block': '' }, `$$${node.attrs.latex}$$`],
   addNodeView: () => ({ node, view, getPos }) => new MathView(node, view, getPos as () => number | undefined, true),
@@ -122,14 +150,16 @@ export function switchFormula(tr: Transaction): boolean {
   if (!(selection instanceof NodeSelection)) return false;
   const { node, $from } = selection, { latex } = node.attrs;
   if (node.type.name === 'mathBlock') {
-    const line = schema.nodes.paragraph.create(null, schema.nodes.mathInline.create({ latex }));
+    const marks = node.attrs.fontSize && schema.marks.textStyle ? [schema.marks.textStyle.create({ fontSize: node.attrs.fontSize })] : undefined;
+    const line = schema.nodes.paragraph.create(null, schema.nodes.mathInline.create({ latex }, undefined, marks));
     if (!$from.parent.canReplaceWith($from.index(), $from.index() + 1, line.type)) return false;
     tr.replaceWith(selection.from, selection.to, line);
     tr.setSelection(TextSelection.create(tr.doc, selection.from + 2));
     return true;
   }
   if (node.type.name !== 'mathInline' || $from.depth < 1) return false;
-  const line = $from.parent, at = $from.parentOffset, block = schema.nodes.mathBlock.create({ latex });
+  const fontSize = (node.marks.find(mark => mark.type.name === 'textStyle')?.attrs.fontSize as string | null | undefined) ?? null;
+  const line = $from.parent, at = $from.parentOffset, block = schema.nodes.mathBlock.create({ latex, ...(fontSize && { fontSize }) });
   // The space beside the formula goes with it; a line left empty is not kept.
   const part = (content: Fragment) => { const text = content.textBetween(0, content.size, '', '\ufffc'); return text.trim() ? line.copy(content.cut(text.length - text.trimStart().length, text.trimEnd().length)) : null; };
   const before = part(line.content.cut(0, at)), after = part(line.content.cut(at + 1));
@@ -149,7 +179,9 @@ export function insertFormula(tr: Transaction, block: boolean): boolean {
   const schema = tr.doc.type.schema;
   const type = schema.nodes[block ? 'mathBlock' : 'mathInline'];
   if (!type) return false;
-  const node = type.create({ latex: '' });
+  const activeSize = block ? ((tr.storedMarks ?? tr.selection.$from.marks()).find(mark => mark.type.name === 'textStyle')?.attrs.fontSize as string | undefined) : undefined;
+  const fontSize = activeSize && activeSize !== `${noteOptions.fontSize}px` ? activeSize : null;
+  const node = type.create(block && fontSize ? { latex: '', fontSize } : { latex: '' });
   if (!block) {
     const at = tr.selection.from;
     tr.replaceSelectionWith(node);
@@ -187,11 +219,87 @@ export function measureFormula(rendered: HTMLElement) {
   rendered.style.setProperty('--below', `${below}em`);
 }
 
+/** An inline formula wider than its column scrolls horizontally inside it instead of escaping past the margin. */
+export function fitInlineFormula(dom: HTMLElement) {
+  const katex = dom.querySelector<HTMLElement>('.katex');
+  const host = dom.closest<HTMLElement>('p, h1, h2, h3, h4, h5, h6, li, td, th, [data-toggle-title]');
+  if (!katex || !host || dom.classList.contains('editing')) { dom.classList.remove('math-wide'); return; }
+  const available = host.clientWidth;
+  const natural = dom.classList.contains('math-wide') ? dom.scrollWidth : katex.getBoundingClientRect().width / noteOptions.zoom;
+  dom.classList.toggle('math-wide', available > 0 && natural > available - 2);
+}
+
+export function refreshFormulas(root: ParentNode = document) {
+  for (const el of root.querySelectorAll<HTMLElement>('.note-math-inline')) fitInlineFormula(el);
+}
+
+const GripIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="9" cy="19" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="19" r="1.5" fill="currentColor" stroke="none"/></svg>';
+const BlockDropContainers = new Set(['doc', 'callout', 'toggleBody', 'column', 'blockquote', 'listItem', 'taskItem', 'tableCell', 'tableHeader']);
+
+interface DropTarget { pos: number; left: number; width: number; top: number; height: number }
+
+/** Finds the nearest valid block boundary under (x, y) for moving a display formula. */
+function formulaDropTarget(view: EditorView, x: number, y: number): DropTarget | null {
+  const { doc, schema } = view.state, mathBlock = schema.nodes.mathBlock;
+  if (!mathBlock) return null;
+  const page = view.dom.getBoundingClientRect(), side = parseFloat(getComputedStyle(view.dom).paddingLeft) * noteOptions.zoom + 1;
+  const probeX = Math.min(page.right - side, Math.max(page.left + side, x));
+  const hit = view.posAtCoords({ left: probeX, top: y });
+  let depth = 0, parent = doc, contentStart = 0;
+  if (hit) {
+    const $pos = doc.resolve(hit.pos);
+    for (let d = $pos.depth; d > 0; d--) {
+      if (BlockDropContainers.has($pos.node(d).type.name)) { depth = d; parent = $pos.node(d); contentStart = $pos.start(d); break; }
+    }
+  }
+  let best: DropTarget | null = null, bestDistance = Infinity;
+  let offset = 0;
+  for (let i = 0; i < parent.childCount; i++) {
+    const child = parent.child(i), childPos = contentStart + offset;
+    offset += child.nodeSize;
+    if (child.type.name === 'footnotes') continue;
+    const dom = view.nodeDOM(childPos);
+    if (!(dom instanceof HTMLElement)) continue;
+    const rect = dom.getBoundingClientRect();
+    const mid = (rect.top + rect.bottom) / 2;
+    const before = y < mid;
+    const index = before ? i : i + 1;
+    // listItem / taskItem must begin with a paragraph, so skip index 0 inside them.
+    if (!parent.canReplaceWith(index, index, mathBlock)) continue;
+    const lineY = before ? rect.top - 2 : rect.bottom + 2;
+    const dist = Math.abs(y - mid);
+    if (dist < bestDistance) {
+      bestDistance = dist;
+      best = { pos: before ? childPos : childPos + child.nodeSize, left: rect.left, width: rect.width, top: lineY, height: 3 };
+    }
+  }
+  if (!best && depth === 0 && doc.canReplaceWith(0, 0, mathBlock))
+    return { pos: 0, left: page.left + side, width: Math.max(40, page.width - side * 2), top: page.top + 8, height: 3 };
+  return best;
+}
+
+/** Finds the nearest valid inline position under (x, y) for moving an inline formula. */
+function inlineFormulaDropTarget(view: EditorView, x: number, y: number): DropTarget | null {
+  const { doc, schema } = view.state, mathInline = schema.nodes.mathInline;
+  if (!mathInline) return null;
+  const page = view.dom.getBoundingClientRect(), side = parseFloat(getComputedStyle(view.dom).paddingLeft) * noteOptions.zoom + 1;
+  const probeX = Math.min(page.right - side, Math.max(page.left + side, x));
+  const hit = view.posAtCoords({ left: probeX, top: y });
+  if (!hit) return null;
+  const resolved = doc.resolve(hit.pos);
+  const $at = resolved.parent.inlineContent ? resolved : TextSelection.near(resolved).$from;
+  if (!$at.parent.inlineContent || !$at.parent.canReplaceWith($at.index(), $at.index(), mathInline)) return null;
+  const rect = view.coordsAtPos($at.pos);
+  return { pos: $at.pos, left: rect.left - 1, width: 3, top: rect.top, height: Math.max(16, rect.bottom - rect.top) };
+}
+
 class MathView implements NodeView {
   dom: HTMLElement;
   private readonly rendered: HTMLElement;
+  private readonly handle: HTMLButtonElement | null = null;
   private editor: HTMLInputElement | HTMLTextAreaElement | null = null;
   private opened = '';
+  private cancelDrag: (() => void) | null = null;
   private static readonly views = new WeakMap<HTMLElement, MathView>();
 
   static at(view: EditorView, pos: number): MathView | undefined {
@@ -205,11 +313,134 @@ class MathView implements NodeView {
     this.dom.contentEditable = 'false';
     this.rendered = document.createElement(block ? 'div' : 'span');
     this.rendered.className = 'note-math-rendered';
-    this.dom.append(this.rendered);
-    this.dom.addEventListener('dblclick', event => { event.preventDefault(); this.edit(); });
+    const handle = document.createElement('button');
+    handle.type = 'button';
+    handle.tabIndex = -1;
+    handle.className = 'math-drag-handle';
+    handle.contentEditable = 'false';
+    handle.title = noteOptions.menuStrings?.dragFormula ?? 'Drag to move';
+    handle.setAttribute('aria-label', handle.title);
+    handle.innerHTML = GripIcon;
+    handle.addEventListener('pointerdown', event => this.startDrag(event));
+    this.handle = handle;
+    this.dom.append(handle, this.rendered);
+    this.dom.addEventListener('dblclick', event => { if (event.target instanceof Element && event.target.closest('.math-drag-handle')) return; event.preventDefault(); this.edit(); });
     MathView.views.set(this.dom, this);
+    this.applyFontSize();
     this.draw();
     if (pendingEdit !== null && pendingEdit === this.getPos()) { pendingEdit = null; queueMicrotask(() => this.edit()); }
+  }
+
+  private startDrag(event: PointerEvent) {
+    if (!this.view.editable || event.button !== 0 || this.editor) return;
+    const pos = this.getPos();
+    if (pos === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.cancelDrag?.();
+    this.view.dispatch(this.view.state.tr.setSelection(NodeSelection.create(this.view.state.doc, pos)));
+    this.view.focus();
+    const initialDoc = this.view.state.doc, startX = event.clientX, startY = event.clientY;
+    const viewport = this.view.dom.parentElement!;
+    let x = startX, y = startY, active = false, frame = 0, lastTime = 0;
+    let target: DropTarget | null = null;
+    let marker: HTMLDivElement | null = null;
+    try { this.handle?.setPointerCapture(event.pointerId); } catch { /* Synthetic probe events have no capture. */ }
+
+    const updateTarget = () => {
+      const r = viewport.getBoundingClientRect();
+      const clampedY = Math.min(r.bottom - 2, Math.max(r.top + 2, y));
+      target = this.block ? formulaDropTarget(this.view, x, clampedY) : inlineFormulaDropTarget(this.view, x, clampedY);
+      if (target && marker) {
+        marker.style.left = `${target.left}px`;
+        marker.style.top = `${target.top}px`;
+        if (this.block) marker.style.width = `${target.width}px`;
+        else marker.style.height = `${target.height}px`;
+        marker.hidden = false;
+      } else if (marker) {
+        marker.hidden = true;
+      }
+    };
+
+    const tick = (time: number) => {
+      if (this.view.isDestroyed || this.view.state.doc !== initialDoc) { finish(false); return; }
+      const dt = Math.min(32, lastTime ? time - lastTime : 16);
+      lastTime = time;
+      const r = viewport.getBoundingClientRect();
+      if (active) {
+        const edge = Math.min(Math.max(0, y - r.top), Math.max(0, r.bottom - y));
+        if (edge < 64) {
+          const speed = 4 + 44 * Math.min(1, (64 - edge) / 64);
+          viewport.scrollTop += (y < (r.top + r.bottom) / 2 ? -1 : 1) * speed * dt / 16;
+        }
+        updateTarget();
+      }
+      frame = requestAnimationFrame(tick);
+    };
+
+    const onMove = (e: PointerEvent) => {
+      x = e.clientX; y = e.clientY;
+      if (!active && Math.hypot(x - startX, y - startY) >= 4) {
+        active = true;
+        this.dom.classList.add('dragging');
+        document.body.classList.add('formula-dragging');
+        marker = document.createElement('div');
+        marker.className = this.block ? 'math-drop-marker' : 'math-drop-marker inline-drop';
+        marker.hidden = true;
+        document.body.append(marker);
+        updateTarget();
+        frame = requestAnimationFrame(tick);
+      } else if (active) {
+        updateTarget();
+      }
+    };
+    const onUp = () => finish(true);
+    const onCancel = () => finish(false);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); finish(false); } };
+
+    const finish = (commit: boolean) => {
+      cancelAnimationFrame(frame);
+      this.cancelDrag = null;
+      this.dom.classList.remove('dragging');
+      document.body.classList.remove('formula-dragging');
+      marker?.remove();
+      document.removeEventListener('pointermove', onMove, true);
+      document.removeEventListener('pointerup', onUp, true);
+      document.removeEventListener('pointercancel', onCancel, true);
+      window.removeEventListener('blur', onCancel);
+      document.removeEventListener('keydown', onKey, true);
+      if (!commit || !active || !target || this.view.isDestroyed || this.view.state.doc !== initialDoc) return;
+      const from = this.getPos();
+      if (from === undefined) return;
+      const current = this.view.state.doc.nodeAt(from);
+      const expected = this.block ? 'mathBlock' : 'mathInline';
+      if (!current || current.type.name !== expected) return;
+      const to = target.pos;
+      if (to === from || to === from + current.nodeSize) return;
+      const tr = this.view.state.tr;
+      if (to > from) {
+        tr.insert(to, current);
+        tr.delete(from, from + current.nodeSize);
+        tr.setSelection(NodeSelection.create(tr.doc, to - current.nodeSize));
+      } else {
+        tr.delete(from, from + current.nodeSize);
+        tr.insert(to, current);
+        tr.setSelection(NodeSelection.create(tr.doc, to));
+      }
+      this.view.dispatch(tr.setMeta(FormattingStep, true).scrollIntoView());
+      this.view.focus();
+    };
+
+    this.cancelDrag = () => finish(false);
+    document.addEventListener('pointermove', onMove, true);
+    document.addEventListener('pointerup', onUp, true);
+    document.addEventListener('pointercancel', onCancel, true);
+    window.addEventListener('blur', onCancel);
+    document.addEventListener('keydown', onKey, true);
+  }
+
+  private applyFontSize() {
+    this.dom.style.fontSize = this.block && this.node.attrs.fontSize ? String(this.node.attrs.fontSize) : '';
   }
 
   private draw() {
@@ -227,7 +458,7 @@ class MathView implements NodeView {
       if (!katex || String(this.node.attrs.latex ?? '') !== latex) return;
       try {
         katex.render(latex, this.rendered, { displayMode: this.block, throwOnError: false, output: 'html', strict: 'ignore', trust: false });
-        if (!this.block) measureFormula(this.rendered);
+        if (!this.block) { measureFormula(this.rendered); fitInlineFormula(this.dom); }
         this.rendered.classList.remove('error');
       } catch {
         this.rendered.textContent = latex;
@@ -244,7 +475,7 @@ class MathView implements NodeView {
     input.value = this.opened = String(this.node.attrs.latex ?? '');
     input.spellcheck = false;
     input.placeholder = noteOptions.menuStrings?.formulaPlaceholder ?? 'LaTeX, e.g. x^2 + y^2 = z^2';
-    input.addEventListener('input', () => { if (this.block) { this.node = this.node.type.create({ latex: input.value }); this.draw(); } });
+    input.addEventListener('input', () => { if (this.block) { this.node = this.node.type.create({ ...this.node.attrs, latex: input.value }); this.draw(); } });
     input.addEventListener('keydown', (event: Event) => {
       if (!(event instanceof KeyboardEvent)) return;
       if (event.key === 'Escape') { event.preventDefault(); this.close(false); }
@@ -263,6 +494,7 @@ class MathView implements NodeView {
     input.addEventListener('blur', () => document.activeElement === input ? this.store() : this.close(true));
     this.editor = input;
     this.dom.classList.add('editing');
+    this.dom.classList.remove('math-wide');
     if (this.block) this.dom.prepend(input); else { this.rendered.hidden = true; this.dom.append(input); }
     input.focus();
     // The caret goes to the end, as when clicking into text; nothing is selected.
@@ -282,6 +514,7 @@ class MathView implements NodeView {
     input.remove();
     this.rendered.hidden = false;
     this.dom.classList.remove('editing');
+    if (!this.block) fitInlineFormula(this.dom);
     const pos = this.getPos();
     if (pos === undefined) return;
     const original = this.view.state.doc.nodeAt(pos);
@@ -305,16 +538,25 @@ class MathView implements NodeView {
 
   update(node: PMNode): boolean {
     if (node.type !== this.node.type) return false;
-    if (this.editor) return true;
+    const sizeChanged = node.attrs.fontSize !== this.node.attrs.fontSize;
+    if (this.editor) {
+      this.node = node;
+      if (sizeChanged) this.applyFontSize();
+      return true;
+    }
     const changed = node.attrs.latex !== this.node.attrs.latex;
     this.node = node;
+    if (sizeChanged) this.applyFontSize();
     if (changed) this.draw();
     return true;
   }
 
   selectNode() { this.dom.classList.add('selected'); }
   deselectNode() { this.dom.classList.remove('selected'); }
-  stopEvent(event: Event): boolean { return !!this.editor && event.target === this.editor; }
+  stopEvent(event: Event): boolean {
+    if (this.editor && event.target === this.editor) return true;
+    return !!(this.handle && event.target instanceof Element && this.handle.contains(event.target));
+  }
   ignoreMutation(): boolean { return true; }
-  destroy() { MathView.views.delete(this.dom); }
+  destroy() { this.cancelDrag?.(); MathView.views.delete(this.dom); }
 }

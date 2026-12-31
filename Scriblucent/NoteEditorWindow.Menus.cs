@@ -44,7 +44,7 @@ public partial class NoteEditorWindow
         var spacing = double.TryParse(_webToolbarState?["lineSpacing"]?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var shown) ? shown : _lineSpacingMultiplier;
         string Spacing(double value) => value.ToString("0.0#", CultureInfo.CurrentCulture);
         var menu = new MoreMenu()
-            .Add(AppIconKind.Strikethrough, "Strikethrough", () => SendWebEditorCommand(EditorCommand.Strike))
+            .Add(AppIconKind.Strikethrough, "Strikethrough", () => SendWebEditorCommand(EditorCommand.Strike), enabled: !WebStateFlag("formulaOnly"))
             .Add(AppIconKind.Clear, "ClearFormatting", () => SendWebEditorCommand(EditorCommand.ClearFormatting), enabled: WebStateFlag("hasFormatting"))
             .Line()
             .Sub(AppIconKind.None, "LineSpacing", Spacing(spacing), inner =>

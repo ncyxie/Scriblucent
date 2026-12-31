@@ -12,7 +12,7 @@ function formulaAt(view: EditorView, target: EventTarget | null): Formula | null
   const pos = view.posAtDOM(dom, 0), node = view.state.doc.nodeAt(pos);
   // A formula in a note shown inside this one is not this note's.
   if (!node || view.nodeDOM(pos) !== dom) return null;
-  return { pos, end: pos + node.nodeSize, box: (dom.querySelector('.katex') ?? dom).getBoundingClientRect(), block: node.isBlock };
+  return { pos, end: pos + node.nodeSize, box: (node.isBlock || dom.classList.contains('math-wide') ? dom : dom.querySelector('.katex') ?? dom).getBoundingClientRect(), block: node.isBlock };
 }
 
 /** The formula at a point; one on lines of its own also from beside it and from the gap over or under it. */
@@ -57,8 +57,11 @@ function followDrag(view: EditorView, down: MouseEvent, start: Formula | null) {
     const head = over ? past ? over.end : over.pos : view.posAtCoords({ left: x, top: y })?.pos;
     if (head === undefined) return;
     const tail = start ? head > start.pos ? start.pos : start.end : anchor!, on = head >= tail ? 1 : -1;
+    const fromPos = inText(doc, tail, -on), toPos = inText(doc, head, over ? past ? 1 : -1 : on);
     const next = start && over?.pos === start.pos ? NodeSelection.create(doc, start.pos)
-      : new TextSelection(inText(doc, tail, -on), inText(doc, head, over ? past ? 1 : -1 : on));
+      : !fromPos.parent.inlineContent && !toPos.parent.inlineContent && Math.abs(fromPos.pos - toPos.pos) === 1
+        ? NodeSelection.create(doc, Math.min(fromPos.pos, toPos.pos))
+        : new TextSelection(fromPos, toPos);
     if (!next.eq(selection)) view.dispatch(tr.setSelection(next));
   };
   // Chrome sets its own end anew in every frame of a drag that began in words: before the frame is drawn, ours stands again.
@@ -96,15 +99,18 @@ function followDrag(view: EditorView, down: MouseEvent, start: Formula | null) {
     extend();
   };
   const ours = (event: Event) => event.stopImmediatePropagation();
+  const blockDrag = (event: Event) => event.preventDefault();
   const stop = () => {
     if (anchor !== null && !view.isDestroyed) hold();
     cancelAnimationFrame(frame);
     document.removeEventListener('mousemove', move, true);
     document.removeEventListener('mouseup', stop, true);
     document.removeEventListener('selectionchange', ours, true);
+    document.removeEventListener('dragstart', blockDrag, true);
   };
   document.addEventListener('mousemove', move, true);
   document.addEventListener('mouseup', stop, true);
+  document.addEventListener('dragstart', blockDrag, true);
 }
 
 export const FormulaSelection = Extension.create({
@@ -114,6 +120,7 @@ export const FormulaSelection = Extension.create({
   addProseMirrorPlugins: () => [new Plugin({ props: { handleDOMEvents: {
     mousedown: (view, event) => {
       if (event.button || event.shiftKey || event.detail > 1 || view.dom.closest('.embed-frame')) return false;
+      if (event.target instanceof Element && event.target.closest('.math-drag-handle')) return false;
       const start = formulaAt(view, event.target), { selection, tr, doc } = view.state;
       // Chosen words are carried away by a press on them, formulas among them too; a formula alone is chosen anew.
       const under = start?.pos ?? view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? -1;
