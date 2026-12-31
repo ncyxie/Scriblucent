@@ -12,7 +12,7 @@
 
 **Write. Recite. Get it right.**
 
-**The biggest update yet.** A new note editor, new AI, a new look, and more than 200 improvements.
+**The biggest update yet.** A new note editor, a page tree, new AI, a new look, and more than 200 improvements.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5/Screenshots/dashboard-dark.png">
@@ -22,17 +22,17 @@
 
 </div>
 
-Beta.5 touches nearly every part of Scriblucent. You write in a better editor, let a far better AI prepare your cards, study closer to your notes, and never press Save again.
+Beta.5 touches nearly every part of Scriblucent. These are the biggest changes, and what they do for you.
 
-> **Please update from beta.4.** It has a bug that can lose your notes when one of them has been in the trash for more than 30 days. Beta.5 fixes it. If beta.4 is open now, change any note and save it before you close the app. Flashcards, quizzes and mind maps are not affected.
+> **Updating from beta.4?** Run the new setup without opening beta.4 first. Once a note has been in the trash for over 30 days, beta.4 can erase all your notes as it starts. If it is already open, change any note and save it before closing. Beta.5 fixes this.
 
-### A note editor built anew
+### A new note editor
 
-- **Everything you need on the page.** Formulas, callouts, footnotes, file attachments, tables with cells you can merge and split, and a menu for all of it when you type **/**.
-- **Pages inside pages.** Build a tree of notes, drag pages where they belong, and keep it open beside your writing.
-- **A note inside a note.** Show one note in another, always up to date.
-- **It saves itself.** Notes, flashcards, mind maps and quizzes all do, and History brings back what you had.
-- **Your language, by itself.** Spell checking in 21 languages, picked for each note.
+The page you write on was built anew. Type **/** and everything is there: formulas, callouts, footnotes, code, file attachments, and tables with cells you can merge and split. Markdown turns into formatting as you type, and one note can be shown inside another, always up to date. Even a note of a million characters scrolls smoothly.
+
+### Pages inside pages
+
+Notes can now hold other notes, and all of them stand in one **page tree** beside your writing. Drag a page where it belongs, keep favorites on top, and open anything without leaving the editor. Flashcards, mind maps and quizzes have their own tabs in the same panel.
 
 ### New AI, built from scratch
 
@@ -43,34 +43,38 @@ This is not the AI you knew. The old one is gone, and everything was made anew. 
 - **It checks itself.** Everything is compared with your note before you see it. AI even takes its own quiz first, and drops the questions it doubts.
 - **New: it keeps up with your notes.** Change a note, and AI finds what is new for your cards, quiz or map, and what no longer fits. You choose what to take.
 - **New: it understands your own words.** Type an answer your way, in a quiz or on a card, and it is compared by its meaning. When AI is not sure, the decision is yours.
-- **New: it runs where you want.** Pick a graphics card or the processor, and one of two models, for a strong computer or a modest one.
-- **Still private. Still optional.** It all happens on your own computer, and nothing you write leaves it.
+- **Still private. Still optional.** It all happens on your own computer, on the graphics card or processor you choose.
 
-### From the answer, back to the source
+### Show in my note
 
-- **Show in my note.** Got a card wrong? Open the note beside it, right at the sentence it came from. It works for flashcards, quizzes and mind maps, no AI needed.
-- **Type your answers.** Write the answer while you study, not only think it. In a quiz, see the right one after each question.
-- **Look back.** Open past quiz attempts and study sessions, and see your last 14 days in Statistics.
+Got a card wrong? One click opens your note beside it, right at the sentence the answer came from. Read it again, fix it if needed, and go on. It works for flashcards, quizzes and mind maps, no AI needed.
 
-### Bring your notes with you
+### Everything saves itself
 
-Move in from **Obsidian** and **Notion**, with your pages, pictures, tables and links. Pictures in what you paste from the web are kept in the note too. Your whole library now fits in **one backup file**, and comes back from it just as easily.
+Notes, flashcards, mind maps and quizzes are saved as you work, with nothing to turn on. **History**, before only for notes, now brings back an earlier version of any of them. Undo brings back what you deleted, and your whole library fits in **one backup file**.
 
-### Calm to look at, quick to use
+### Move in from Obsidian and Notion
 
-- **One look everywhere.** All four dashboards, every menu and every window now share the same calmer design.
-- **Ctrl+K finds anything**, any title and any word inside your notes.
-- **Built for big libraries.** With a test library of 10,000 pages, starting went from 10 seconds to 2, and memory from 2.2 GB to 0.3 GB.
-- **Smooth, even when it is long.** A note of a million characters scrolls as smoothly as a short one.
+Bring a whole Obsidian vault or a Notion export, with its pages, pictures, tables and links. You see what will arrive before anything is added.
+
+### A calmer look
+
+Every screen was redesigned. All four dashboards, every menu and every window now share one quiet, clear look, in light and dark, with less on the screen and more room for your work.
+
+### Much faster
+
+With a test library of 10,000 pages, starting went from 10 seconds to 2, and memory from 2.2 GB to 0.3 GB. Dashboards, menus and dragging are smoother too.
 
 ### Other changes
 
+- **Ctrl+K** finds any note, flashcard set, mind map or quiz, by its name or by what is inside.
+- Spell checking follows the language of each note, now in 21 languages.
 - A bell gathers your reminders, each as quiet or as urgent as you choose.
-- Deleting no longer asks first: it goes to the trash, and Undo brings it back.
-- Drop one card on another to make a group.
-- Flashcards, mind maps and quizzes open from the side panel, beside the editor.
-- Tables and formulas from the web, Word and Excel arrive with their formatting.
-- Mind maps glide when you zoom, their text stays sharp, and Ctrl+V pastes whole branches or plain text.
+- A quiz can show the right answer after each question, and a past attempt shows every question with what you answered.
+- Statistics show your last 14 days.
+- Dragging cards into groups is clearer: a small label follows the pointer, and you see where it will land.
+- Tables, formulas and pictures from the web, Word and Excel arrive with their formatting.
+- Mind maps glide when you zoom, their text stays sharp, and copied text pastes as branches.
 - Open, choose and move through cards with the keyboard alone.
 - Light or dark and the language follow Windows from the first start.
 - What you type the moment a window opens is no longer lost.
