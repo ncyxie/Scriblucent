@@ -150,8 +150,9 @@ New-Item -ItemType Directory -Path "$data/Models", "$data/NotesMedia", "$data/Fl
 [IO.File]::WriteAllBytes("$data/NotesMedia/test.png", [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a+1cAAAAASUVORK5CYII='))
 [IO.File]::WriteAllBytes("$data/FlashcardMedia/test.wav", [Text.Encoding]::ASCII.GetBytes('RIFF-preservation-fixture'))
 [IO.File]::WriteAllText("$data/Models/test.gguf", 'Model preservation fixture; not an inference model.')
+# The browser behind the note editor keeps its own files here and may still write them after the app has closed.
 $script:dataHashes = @{}
-Get-ChildItem $data -Recurse -File | ForEach-Object { $script:dataHashes[$_.FullName] = (Get-FileHash $_.FullName -Algorithm SHA256).Hash }
+Get-ChildItem $data -Recurse -File | Where-Object { !$_.FullName.StartsWith("$data\WebView2\") } | ForEach-Object { $script:dataHashes[$_.FullName] = (Get-FileHash $_.FullName -Algorithm SHA256).Hash }
 
 # Reinstall with optional integrations, preserving a different application's existing default.
 New-Item 'HKLM:\Software\Classes\.scribnote' -Force | Out-Null
