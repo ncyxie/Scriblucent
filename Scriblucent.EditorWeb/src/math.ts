@@ -131,10 +131,13 @@ function editSelected(editor: Editor): boolean {
 }
 
 /** Selects the formula under a right-click, so the context menu acts on it. */
-export function targetFormulaContext(editor: Editor, target: EventTarget | null) {
+export function targetFormulaContext(editor: Editor, target: EventTarget | null): boolean {
   const dom = target instanceof Element && !target.closest('.note-math-source') ? target.closest<HTMLElement>('.note-math') : null;
-  const pos = dom ? editor.view.posAtDOM(dom, 0) : -1;
-  if (dom && editor.view.nodeDOM(pos) === dom) editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+  if (!dom || !editor.view.dom.contains(dom)) return false;
+  const pos = MathView.posOf(dom) ?? editor.view.posAtDOM(dom, 0);
+  if (editor.view.nodeDOM(pos) !== dom) return false;
+  editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+  return true;
 }
 
 /** The selected formula, and whether it can change between standing in a line and on its own. */
@@ -305,6 +308,10 @@ class MathView implements NodeView {
   static at(view: EditorView, pos: number): MathView | undefined {
     const dom = view.nodeDOM(pos);
     return dom instanceof HTMLElement ? MathView.views.get(dom) : undefined;
+  }
+
+  static posOf(dom: HTMLElement): number | undefined {
+    return MathView.views.get(dom)?.getPos();
   }
 
   constructor(private node: PMNode, private readonly view: EditorView, private readonly getPos: () => number | undefined, private readonly block: boolean) {

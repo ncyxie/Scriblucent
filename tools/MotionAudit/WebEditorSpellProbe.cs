@@ -153,6 +153,48 @@ internal static partial class Program
             plain.IsOpen = false; Pump(200);
             pass("a correct word gets the normal menu, placed with the style's offsets");
 
+            // Formulas sitting right between misspelled words get the formula menu, not the spelling menu;
+            // right-clicking the adjacent misspelled word afterwards still gets the spelling menu.
+            Js("""
+                (() => {
+                  const e = scriblucent.editor();
+                  e.commands.setContent({ type: 'doc', content: [
+                    { type: 'paragraph', content: [{ type: 'text', text: 'mispeled' }, { type: 'mathInline', attrs: { latex: 'x^2' } }, { type: 'text', text: 'wrod' }] },
+                    { type: 'mathBlock', attrs: { latex: 'E = mc^2' } },
+                    { type: 'paragraph', content: [{ type: 'text', text: 'mispeled' }] }
+                  ] });
+                })()
+                """);
+            WaitForMarks(marks => marks.Contains("mispeled") && marks.Contains("wrod"), "The misspelled words around formulas were not marked");
+            ContextMenu RightClickElement(string selector)
+            {
+                var point = JsonNode.Parse(JsonNode.Parse(Js($"(() => {{ const b = document.querySelector('{selector}').getBoundingClientRect(); return JSON.stringify({{ x: b.x + b.width / 2, y: b.y + b.height / 2 }}); }})()"))!.GetValue<string>())!;
+                var x = point["x"]!.GetValue<double>().ToString(System.Globalization.CultureInfo.InvariantCulture);
+                var y = point["y"]!.GetValue<double>().ToString(System.Globalization.CultureInfo.InvariantCulture);
+                Wait(core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", $"{{\"type\":\"mousePressed\",\"x\":{x},\"y\":{y},\"button\":\"right\",\"clickCount\":1}}"));
+                Wait(core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", $"{{\"type\":\"mouseReleased\",\"x\":{x},\"y\":{y},\"button\":\"right\",\"clickCount\":1}}"));
+                Pump(500);
+                var menu = PresentationSource.CurrentSources.OfType<HwndSource>().Select(source => source.RootVisual).OfType<DependencyObject>()
+                    .SelectMany(ControlTree).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
+                Require(menu is not null, $"Right-click on '{selector}' did not open a menu.");
+                return menu!;
+            }
+            var inlineFormulaMenu = RightClickElement(".note-math-inline");
+            var inlineHeaders = inlineFormulaMenu.Items.OfType<MenuItem>().Select(item => item.Header as string).ToArray();
+            Require(inlineHeaders.Contains(LocalizationService.GetString("FormulaToDisplay")) && !inlineHeaders.Contains(LocalizationService.GetString("SpellCheckIgnore")),
+                $"Inline formula between misspelled words opened wrong menu: {string.Join(" | ", inlineHeaders)}");
+            inlineFormulaMenu.IsOpen = false; Pump(200);
+            var blockFormulaMenu = RightClickElement(".note-math-block");
+            var blockHeaders = blockFormulaMenu.Items.OfType<MenuItem>().Select(item => item.Header as string).ToArray();
+            Require(blockHeaders.Contains(LocalizationService.GetString("FormulaToInline")) && !blockHeaders.Contains(LocalizationService.GetString("SpellCheckIgnore")),
+                $"Display formula between misspelled lines opened wrong menu: {string.Join(" | ", blockHeaders)}");
+            blockFormulaMenu.IsOpen = false; Pump(200);
+            var adjacentWordMenu = RightClick("wrod");
+            Require(adjacentWordMenu.Items.OfType<MenuItem>().First().Header as string == "word",
+                "Right-clicking a misspelled word after selecting a formula did not open the spelling menu.");
+            adjacentWordMenu.IsOpen = false; Pump(200);
+            pass("formulas between misspelled words open the formula menu, and adjacent misspelled words still open the spelling menu");
+
             settings.EnableSpellCheck = false;
             editor.ApplySpellCheckPreference(false);
             WaitForMarks(marks => marks.Length == 0, "Turning spell-check off left marks");

@@ -482,10 +482,12 @@ function fieldMenuAt(x: number, y: number, { value, selectionStart, selectionEnd
 
 function contextMenuAt(x: number, y: number, pos?: number) {
   const at = pos ?? editor.view.posAtCoords({ left: x, top: y })?.pos;
-  if (at !== undefined && !imageState(editor) && !formulaState(editor.state)) targetTableContext(editor, at);
+  const image = imageState(editor);
+  const formula = formulaState(editor.state);
+  if (at !== undefined && !image && !formula) targetTableContext(editor, at);
   const state = toolbarState(editor);
-  const spelling = at === undefined ? {} : spellingAt(editor, at);
-  post({ type: 'contextmenu', x, y, image: state.image, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, table: state.table, list: state.list, formula: formulaState(editor.state),
+  const spelling = at === undefined || image || formula ? {} : spellingAt(editor, at);
+  post({ type: 'contextmenu', x, y, image: state.image, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, table: state.table, list: state.list, formula,
     place: noteOptions.readOnly && at !== undefined ? placeAt(editor.state.doc, at, editor.state.selection) : undefined, ...spelling });
 }
 
@@ -774,8 +776,12 @@ window.addEventListener('mousedown', event => {
 window.addEventListener('contextmenu', event => {
   event.preventDefault();
   if (isField(event.target) && event.target.selectionStart !== null) { fieldMenuAt(event.clientX, event.clientY, event.target); return; }
-  targetImageContext(editor, event.target);
-  targetFormulaContext(editor, event.target);
+  const onImage = !!targetImageContext(editor, event.target);
+  const onFormula = targetFormulaContext(editor, event.target);
+  if (!onImage && !onFormula && formulaState(editor.state)) {
+    const at = editor.view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+    if (at !== undefined) editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(at))));
+  }
   contextMenuAt(event.clientX, event.clientY);
 });
 

@@ -3,7 +3,7 @@ import type { Editor, JSONContent } from '@tiptap/core';
 import { NodeSelection } from '@tiptap/pm/state';
 import { compact } from '../src/compact';
 import { clearFormatting, currentFontSize, setFontSize } from '../src/keymap';
-import { formulaState, switchFormula } from '../src/math';
+import { formulaState, switchFormula, targetFormulaContext } from '../src/math';
 import { showNoteFont } from '../src/noteFont';
 import { toolbarState } from '../src/state';
 import { doc, makeEditor, p, t } from './helpers';
@@ -108,5 +108,13 @@ describe('a display formula changes its size', () => {
     expect(toolbarState(editor)).toMatchObject({ formulaOnly: false, blockFormulaOnly: false });
     const inlineEditor = make(p(t('a '), inline, t(' b')));
     expect(toolbarState(inlineEditor)).toMatchObject({ formulaOnly: true, blockFormulaOnly: false });
+  });
+  it('targets a formula on right-click even right between words, and returns false outside it', () => {
+    const editor = make(p(t('mispeled'), inline, t('wrod')));
+    editor.commands.setTextSelection(3);
+    const rendered = editor.view.dom.querySelector<HTMLElement>('.note-math-inline .note-math-rendered')!;
+    expect(targetFormulaContext(editor, rendered)).toBe(true);
+    expect(formulaState(editor.state)).toEqual({ block: false, canChange: true });
+    expect(targetFormulaContext(editor, editor.view.dom.querySelector('p')!)).toBe(false);
   });
 });

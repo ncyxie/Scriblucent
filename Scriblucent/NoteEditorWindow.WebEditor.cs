@@ -806,7 +806,7 @@ public partial class NoteEditorWindow
         }
         else if (!AddWebPictureMenu(menu, info))
         {
-            if (info["misspelled"] is JsonObject misspelled && ScribDoc.Text(misspelled["word"]) is { Length: > 0 } misspelledWord)
+            if (info["formula"] is null && info["misspelled"] is JsonObject misspelled && ScribDoc.Text(misspelled["word"]) is { Length: > 0 } misspelledWord)
             {
                 var suggestions = SpellCheckService.GetSuggestions(misspelledWord, _spellDictionaries);
                 if (suggestions.Count == 0)
