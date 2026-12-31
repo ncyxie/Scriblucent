@@ -163,6 +163,7 @@ export function startPictureGesture(host: GestureHost, event: PointerEvent, hand
     if (!active && Math.hypot(x - startX, y - startY) >= DragThreshold) {
       active = true;
       dom.dataset.gesture = handle ? 'resize' : 'move';
+      if (handle) dom.dataset.activeHandle = handle;
       host.hideActions();
     }
   };
@@ -215,6 +216,7 @@ export function startPictureGesture(host: GestureHost, event: PointerEvent, hand
     box.style.opacity = '';
     host.releaseLayout();
     delete dom.dataset.gesture;
+    delete dom.dataset.activeHandle;
     window.removeEventListener('pointermove', move, true);
     window.removeEventListener('pointerup', up, true);
     window.removeEventListener('pointercancel', abort, true);

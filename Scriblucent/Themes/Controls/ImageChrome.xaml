@@ -1,47 +1,78 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- The same 22 DIP native hit target and corner/edge anchors for inline and floating photos. -->
+    <!-- Concentric 24x24 corner arcs (3 DIP outer track, R = 7 DIP) and glowing DropLine edge pills matching the note editor. -->
     <Style x:Key="ImageResizeThumbStyle" TargetType="Thumb">
-        <Setter Property="Width" Value="22"/>
-        <Setter Property="Height" Value="22"/>
+        <Setter Property="Width" Value="24"/>
+        <Setter Property="Height" Value="24"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="IsTabStop" Value="False"/>
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
-            <Grid Background="Transparent" Width="22" Height="22">
-                <Path x:Name="Contrast" Data="{Binding Data, ElementName=Handle}"
-                      Stroke="{DynamicResource EditHandleContrast}" StrokeThickness="4.25"
+            <Grid Background="Transparent" MinWidth="24" MinHeight="24">
+                <Path x:Name="Handle" Stroke="{DynamicResource AccentRimBrush}" StrokeThickness="3" Opacity="0.92"
                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                       IsHitTestVisible="False"/>
-                <Path x:Name="Handle" Stroke="{DynamicResource AccentRimBrush}" StrokeThickness="2.25"
-                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                      IsHitTestVisible="False"/>
+                <Border x:Name="Rail" Visibility="Collapsed" CornerRadius="2" Opacity="0.88"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Background="{DynamicResource AccentRimBrush}" RenderTransformOrigin="0.5,0.5"
+                        IsHitTestVisible="False">
+                    <Border.Effect>
+                        <DropShadowEffect Color="#435CEC" Opacity="0.34" BlurRadius="5" ShadowDepth="0"/>
+                    </Border.Effect>
+                </Border>
             </Grid>
             <ControlTemplate.Triggers>
-                <Trigger Property="Tag" Value="TL"><Setter TargetName="Handle" Property="Data" Value="M 3,11 L 11,11 L 11,3"/></Trigger>
-                <Trigger Property="Tag" Value="TR"><Setter TargetName="Handle" Property="Data" Value="M 19,11 L 11,11 L 11,3"/></Trigger>
-                <Trigger Property="Tag" Value="BR"><Setter TargetName="Handle" Property="Data" Value="M 19,11 L 11,11 L 11,19"/></Trigger>
-                <Trigger Property="Tag" Value="BL"><Setter TargetName="Handle" Property="Data" Value="M 3,11 L 11,11 L 11,19"/></Trigger>
+                <Trigger Property="Tag" Value="TL"><Setter TargetName="Handle" Property="Data" Value="M 9,20 L 9,16 A 7,7 0 0 1 16,9 L 20,9"/></Trigger>
+                <Trigger Property="Tag" Value="TR"><Setter TargetName="Handle" Property="Data" Value="M 4,9 L 8,9 A 7,7 0 0 1 15,16 L 15,20"/></Trigger>
+                <Trigger Property="Tag" Value="BR"><Setter TargetName="Handle" Property="Data" Value="M 15,4 L 15,8 A 7,7 0 0 1 8,15 L 4,15"/></Trigger>
+                <Trigger Property="Tag" Value="BL"><Setter TargetName="Handle" Property="Data" Value="M 20,15 L 16,15 A 7,7 0 0 1 9,8 L 9,4"/></Trigger>
                 <Trigger Property="Tag" Value="T">
-                    <Setter TargetName="Handle" Property="Data" Value="M 5.5,11 L 16.5,11"/>
-                    <Setter TargetName="Handle" Property="StrokeThickness" Value="3"/>
-                    <Setter TargetName="Contrast" Property="StrokeThickness" Value="5"/>
+                    <Setter Property="Width" Value="44"/>
+                    <Setter TargetName="Handle" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Rail" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Rail" Property="Width" Value="30"/>
+                    <Setter TargetName="Rail" Property="Height" Value="3.5"/>
+                    <Setter TargetName="Rail" Property="Margin" Value="0,0,0,6"/>
+                    <Setter TargetName="Rail" Property="Background" Value="{DynamicResource AccentGuideHorizontalBrush}"/>
                 </Trigger>
                 <Trigger Property="Tag" Value="B">
-                    <Setter TargetName="Handle" Property="Data" Value="M 5.5,11 L 16.5,11"/>
-                    <Setter TargetName="Handle" Property="StrokeThickness" Value="3"/>
-                    <Setter TargetName="Contrast" Property="StrokeThickness" Value="5"/>
+                    <Setter Property="Width" Value="44"/>
+                    <Setter TargetName="Handle" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Rail" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Rail" Property="Width" Value="30"/>
+                    <Setter TargetName="Rail" Property="Height" Value="3.5"/>
+                    <Setter TargetName="Rail" Property="Margin" Value="0,6,0,0"/>
+                    <Setter TargetName="Rail" Property="Background" Value="{DynamicResource AccentGuideHorizontalBrush}"/>
                 </Trigger>
                 <Trigger Property="Tag" Value="L">
-                    <Setter TargetName="Handle" Property="Data" Value="M 11,5.5 L 11,16.5"/>
-                    <Setter TargetName="Handle" Property="StrokeThickness" Value="3"/>
-                    <Setter TargetName="Contrast" Property="StrokeThickness" Value="5"/>
+                    <Setter Property="Height" Value="44"/>
+                    <Setter TargetName="Handle" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Rail" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Rail" Property="Width" Value="3.5"/>
+                    <Setter TargetName="Rail" Property="Height" Value="30"/>
+                    <Setter TargetName="Rail" Property="Margin" Value="0,0,6,0"/>
                 </Trigger>
                 <Trigger Property="Tag" Value="R">
-                    <Setter TargetName="Handle" Property="Data" Value="M 11,5.5 L 11,16.5"/>
-                    <Setter TargetName="Handle" Property="StrokeThickness" Value="3"/>
-                    <Setter TargetName="Contrast" Property="StrokeThickness" Value="5"/>
+                    <Setter Property="Height" Value="44"/>
+                    <Setter TargetName="Handle" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Rail" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Rail" Property="Width" Value="3.5"/>
+                    <Setter TargetName="Rail" Property="Height" Value="30"/>
+                    <Setter TargetName="Rail" Property="Margin" Value="6,0,0,0"/>
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Handle" Property="Opacity" Value="1"/>
+                    <Setter TargetName="Handle" Property="StrokeThickness" Value="4"/>
+                    <Setter TargetName="Rail" Property="Opacity" Value="1"/>
+                    <Setter TargetName="Rail" Property="RenderTransform">
+                        <Setter.Value><ScaleTransform ScaleX="1.18" ScaleY="1.18"/></Setter.Value>
+                    </Setter>
+                </Trigger>
+                <Trigger Property="IsDragging" Value="True">
+                    <Setter TargetName="Handle" Property="Opacity" Value="1"/>
+                    <Setter TargetName="Handle" Property="StrokeThickness" Value="4"/>
+                    <Setter TargetName="Rail" Property="Opacity" Value="1"/>
                 </Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>

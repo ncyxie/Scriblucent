@@ -171,9 +171,17 @@ internal static partial class Program
                 return [(double)point[0]!, (double)point[1]!];
             }
             var start=Point(".picture-content",60,60);var target=Point(".note-surface p:nth-of-type(2)",30,8);
-            Mouse("mousePressed",start[0],start[1],true);Mouse("mouseMoved",target[0],target[1],true);Pump(120);
+            Mouse("mousePressed",start[0],start[1],true);Mouse("mouseMoved",target[0],target[1],true);Pump(220);
             Require(Js("!!document.querySelector('.picture-drag-ghost')")=="true","Inline picture drag did not retain flow with a pointer ghost.");
             Require(Js("!!document.querySelector('.picture-drop-marker')")=="true","Inline picture drag lost its text insertion marker.");
+            Require(Js("(() => { const m = document.querySelector('.picture-drop-marker').getBoundingClientRect(), g = document.querySelector('.picture-drag-ghost').getBoundingClientRect(); return g.width <= 90 && g.left > m.right; })()")=="true","Inline picture drag thumbnail overlaps the drop marker.");
+            File.WriteAllBytes(Path.Combine(_output, "pictures-inline-drag.png"), Convert.FromBase64String(
+                JsonNode.Parse(Wait(core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{}")))!["data"]!.GetValue<string>()));
+            var beforeSelf=Point(".picture-content",5,60);
+            Mouse("mouseMoved",beforeSelf[0],beforeSelf[1],true);Pump(220);
+            File.WriteAllBytes(Path.Combine(_output, "pictures-inline-drag-front.png"), Convert.FromBase64String(
+                JsonNode.Parse(Wait(core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{}")))!["data"]!.GetValue<string>()));
+            Mouse("mouseMoved",target[0],target[1],true);Pump(120);
             Mouse("mouseReleased",target[0],target[1],false);Pump(180);
             Require(Js("!document.querySelector('.picture-drag-ghost') && [...document.querySelectorAll('.picture-box')].every(b=>!b.style.opacity)")=="true","Inline picture drag left stale chrome or dimming.");
             Require(!ScribDocImages.Nodes(Doc()["content"]![0]).Any() && ScribDocImages.Nodes(Doc()).Count()==1,"Inline picture did not move to its target paragraph.");
@@ -246,6 +254,25 @@ internal static partial class Program
                 File.WriteAllBytes(Path.Combine(_output, "pictures-" + theme.ToLowerInvariant() + ".png"), Convert.FromBase64String(
                     JsonNode.Parse(Wait(core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{}")))!["data"]!.GetValue<string>()));
             }
+            // Verify unlocked aspect ratio reveals all 4 DropLine edge rails, and tiny pictures stay compact without handle collisions.
+            Js("document.querySelector('.picture-actions [data-action=lock]').click()"); Pump(200);
+            Require(Js("['T','B','L','R'].every(h => getComputedStyle(document.querySelector('.handle-' + h)).display !== 'none')") == "true", "Unlocking aspect ratio did not reveal all four flanking edge rails.");
+            File.WriteAllBytes(Path.Combine(_output, "pictures-unlocked-light.png"), Convert.FromBase64String(
+                JsonNode.Parse(Wait(core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{}")))!["data"]!.GetValue<string>()));
+            surface.Command("undo"); Pump(120);
+            Require(Js("['T','B','L','R'].every(h => getComputedStyle(document.querySelector('.handle-' + h)).display === 'none')") == "true", "Re-locking aspect ratio did not hide edge rails.");
+            var tinyAttrs = (JsonObject)dragAttrs.DeepClone();
+            tinyAttrs["width"] = 24; tinyAttrs["height"] = 18; tinyAttrs["lockAspect"] = false;
+            var tinyDoc = ScribDoc.Doc([new JsonObject { ["type"] = "paragraph", ["content"] = new JsonArray(
+                new JsonObject { ["type"] = "text", ["text"] = "Before " },
+                new JsonObject { ["type"] = "image", ["attrs"] = tinyAttrs },
+                new JsonObject { ["type"] = "text", ["text"] = " after tiny inline picture." }) }]);
+            surface.Command("replaceDocument", new JsonObject { ["doc"] = tinyDoc }); Pump(180);
+            Js("(()=>{let at;scriblucent.editor().state.doc.descendants((n,p)=>{if(n.type.name==='image')at=p});scriblucent.editor().commands.setNodeSelection(at)})()"); Pump(180);
+            Require(Js("(() => { const p = document.querySelector('.note-picture'); return p.dataset.tiny === '1' && ['T','B','L','R'].every(h => getComputedStyle(p.querySelector('.handle-' + h)).display === 'none'); })()") == "true", "Tiny picture did not enter compact mode or left colliding edge rails visible.");
+            File.WriteAllBytes(Path.Combine(_output, "pictures-tiny-light.png"), Convert.FromBase64String(
+                JsonNode.Parse(Wait(core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{}")))!["data"]!.GetValue<string>()));
+            surface.Command("replaceDocument", new JsonObject { ["doc"] = actionDoc.DeepClone() }); Pump(150);
             Require(window.SaveSession(session, false), "Final picture state did not save.");
             Pass("both themes, all motion modes, final save and private screenshots");
             var many = new JsonArray();

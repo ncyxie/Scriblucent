@@ -24,8 +24,13 @@ const gestureLayouts = new WeakMap<Editor, Layout>();
 const pendingRefresh = new WeakSet<Editor>();
 
 const Handles = ['TL', 'T', 'TR', 'R', 'BR', 'B', 'BL', 'L'] as const;
-const HandlePaths: Record<string, string> = { TL: 'M3 11H11V3', TR: 'M19 11H11V3', BR: 'M19 11H11V19', BL: 'M3 11H11V19',
-  T: 'M5.5 11H16.5', B: 'M5.5 11H16.5', L: 'M11 5.5V16.5', R: 'M11 5.5V16.5' };
+// Pure-integer 24x24 concentric corner arcs (3 px outer track, R = 7 px around 4 px image corner); edge rails are DropLine CSS pills on the exact same 3 px track.
+const CornerPaths: Partial<Record<(typeof Handles)[number], string>> = {
+  TL: 'M9 20V16A7 7 0 0 1 16 9H20',
+  TR: 'M4 9H8A7 7 0 0 1 15 16V20',
+  BR: 'M15 4V8A7 7 0 0 1 8 15H4',
+  BL: 'M20 15H16A7 7 0 0 1 9 8V4',
+};
 const PlaceholderIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 18 6-6 4 4 3-3 5 5"/></svg><span></span>';
 const DeleteIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"/></svg>';
 const lockIcon = (locked: boolean) => `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="${locked ? 'M8 10V6a4 4 0 0 1 8 0v4' : 'M8 10V6a4 4 0 0 1 8 0'}M12 14v3"/></svg>`;
@@ -87,8 +92,8 @@ export function pictureLayout(editor: Editor): Layout {
 }
 
 /** The action buttons go in free space around the picture, never over it. */
-export function placePictureActions(picture: Bounds, viewport: Bounds, width: number, height: number) {
-  const inset = 8, gap = 12;
+export function placePictureActions(picture: Bounds, viewport: Bounds, width: number, height: number, gap = 12) {
+  const inset = 8;
   const area = { left: viewport.left + inset, top: viewport.top + inset, right: viewport.right - inset, bottom: viewport.bottom - inset };
   if (picture.bottom <= viewport.top || picture.top >= viewport.bottom || picture.right <= viewport.left || picture.left >= viewport.right) return null;
   const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
@@ -175,7 +180,8 @@ export function pictureView(editor: Editor, initial: PMNode, getPos: () => numbe
   for (const handle of Handles) {
     const grip = element('span', `picture-handle handle-${handle}`);
     grip.dataset.handle = handle;
-    grip.innerHTML = editHandleSvg(HandlePaths[handle]);
+    const corner = CornerPaths[handle];
+    if (corner) grip.innerHTML = editHandleSvg(corner);
     grip.addEventListener('pointerdown', event => startGesture(event, handle));
     chrome.append(grip);
   }
@@ -187,7 +193,8 @@ export function pictureView(editor: Editor, initial: PMNode, getPos: () => numbe
     const rect = box.getBoundingClientRect(), label = caption.hidden ? rect : caption.getBoundingClientRect();
     const bounds = { left: Math.min(rect.left, label.left), right: Math.max(rect.right, label.right), top: Math.min(rect.top, label.top), bottom: Math.max(rect.bottom, label.bottom) };
     const viewport = editor.view.dom.parentElement!.getBoundingClientRect();
-    const at = placePictureActions(bounds, { left: viewport.left, top: viewport.top, right: viewport.right - 8, bottom: viewport.bottom - 8 }, buttons.offsetWidth, buttons.offsetHeight);
+    const gap = Math.round(12 + Math.max(0, noteOptions.zoom - 1) * 5);
+    const at = placePictureActions(bounds, { left: viewport.left, top: viewport.top, right: viewport.right - 8, bottom: viewport.bottom - 8 }, buttons.offsetWidth, buttons.offsetHeight, gap);
     buttons.hidden = !at;
     if (at) { buttons.style.left = `${at.left}px`; buttons.style.top = `${at.top}px`; }
   }
@@ -203,9 +210,14 @@ export function pictureView(editor: Editor, initial: PMNode, getPos: () => numbe
     const style = getComputedStyle(scope), available = scope.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const fitWidth = a.wrap === 'inline' ? dom.closest<HTMLElement>(TextBlockSelector)?.clientWidth || available : available;
     const fit = Math.min(1, Math.max(16, fitWidth) / a.width);
-    box.style.width = `${a.width * fit}px`;
-    box.style.height = `${a.height * fit}px`;
+    const w = a.width * fit, h = a.height * fit;
+    box.style.width = `${w}px`;
+    box.style.height = `${h}px`;
     box.style.zIndex = a.wrap === 'inline' ? 'auto' : String(100 + Math.max(0, Number(a.zIndex ?? 0)));
+    dom.dataset.lockAspect = String(a.lockAspect !== false);
+    dom.dataset.tiny = w < 44 || h < 44 ? '1' : '0';
+    dom.dataset.railX = h >= 56 ? '1' : '0';
+    dom.dataset.railY = w >= 56 ? '1' : '0';
 
     // The image is fetched at the size it is shown, in 128-pixel steps.
     const density = noteOptions.imageDpi > 96 ? noteOptions.imageDpi / 96 : noteOptions.zoom * (window.devicePixelRatio || 1) * 1.5;

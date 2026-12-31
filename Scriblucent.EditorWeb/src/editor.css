@@ -70,7 +70,7 @@ html, body {
 
 .picture-box { display: inline-block; position: relative; vertical-align: bottom; max-width: none; line-height: normal; }
 .note-picture:not([data-wrap="inline"]) > .picture-box { position: absolute; }
-.picture-content { display: block; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.picture-content { display: block; width: 100%; height: 100%; object-fit: fill; pointer-events: none; transition: border-radius 140ms ease-out; }
 .picture-missing { background: var(--code-background); border: 1px dashed var(--text-secondary); box-sizing: border-box; }
 .picture-placeholder { display: none; }
 .picture-missing .picture-content { opacity: 0; }
@@ -79,9 +79,11 @@ html, body {
 .picture-caption { position: absolute; top: calc(100% + 8px); left: 0; width: 100%; font-size: 13px; line-height: 1.35; color: var(--text-secondary); text-align: center; overflow-wrap: anywhere; white-space: pre-wrap; }
 .picture-box[data-caption-position="above"] > .picture-caption { top: auto; bottom: calc(100% + 8px); }
 .picture-caption[hidden] { display: none; }
-.picture-chrome { position: absolute; inset: 0; opacity: 0; pointer-events: none; border-radius: 3px; box-sizing: border-box; }
-:is(.picture-selected,.picture-in-selection) .picture-chrome { opacity: 1; }
-:is(.picture-selected,.picture-in-selection) .picture-chrome { box-shadow: var(--chosen); }
+.picture-chrome { position: absolute; inset: 0; opacity: 0; pointer-events: none; border-radius: 4px; box-sizing: border-box; transition: opacity 140ms ease-out; }
+:is(.picture-selected,.picture-in-selection) .picture-chrome { opacity: 1; box-shadow: var(--chosen); }
+:is(.picture-selected,.picture-in-selection) .picture-content { border-radius: 4px; }
+.note-picture[data-tiny="1"] .picture-chrome,
+.note-picture[data-tiny="1"]:is(.picture-selected,.picture-in-selection) .picture-content { border-radius: 2.5px; }
 .picture-in-selection .picture-chrome { background: var(--selection); }
 .picture-in-selection .picture-caption { background: var(--selection); color: var(--foreground); border-radius: 3px; }
 .picture-actions {
@@ -112,12 +114,70 @@ html, body {
 .picture-actions [data-action="delete"]:hover { color: var(--danger,#c43c50); background: color-mix(in srgb,var(--danger,#c43c50) 12%,transparent); }
 .picture-actions svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes picture-actions-enter { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
-.picture-handle { visibility: hidden; pointer-events: none; position: absolute; width: 22px; height: 22px; margin: -11px; }
+.picture-handle { visibility: hidden; pointer-events: none; position: absolute; width: 24px; height: 24px; margin: -12px; display: grid; place-items: center; transition: opacity 140ms ease-out; }
+/* Concentric 24x24 corner arcs (3 px outer track, R = 7 px around 4 px corners) + glowing DropLine edge pills on the exact same 3 px track. */
+.picture-handle svg {
+  width: 24px; height: 24px; fill: none; overflow: visible; pointer-events: none;
+  stroke-linecap: round; stroke-linejoin: round; opacity: 0.92; transform-origin: center;
+  transition: opacity 150ms ease-out, transform 150ms cubic-bezier(.215, .61, .355, 1), filter 150ms ease-out;
+}
+.picture-handle .handle-accent { stroke-width: 3; transition: stroke-width 150ms cubic-bezier(.215, .61, .355, 1); }
+.picture-handle:hover svg, .picture-handle:active svg { opacity: 1; filter: drop-shadow(0 0 6px var(--rim-light, var(--link))); }
+.picture-handle:hover .handle-accent, .picture-handle:active .handle-accent { stroke-width: 4; }
+.handle-TL:hover svg, .handle-TL:active svg { transform: translate(-1px, -1px); }
+.handle-TR:hover svg, .handle-TR:active svg { transform: translate(1px, -1px); }
+.handle-BR:hover svg, .handle-BR:active svg { transform: translate(1px, 1px); }
+.handle-BL:hover svg, .handle-BL:active svg { transform: translate(-1px, 1px); }
 .handle-TL { left: 0; top: 0; cursor: nwse-resize; } .handle-TR { left: 100%; top: 0; cursor: nesw-resize; }
 .handle-BL { left: 0; top: 100%; cursor: nesw-resize; } .handle-BR { left: 100%; top: 100%; cursor: nwse-resize; }
-.handle-T { left: 50%; top: 0; cursor: ns-resize; } .handle-B { left: 50%; top: 100%; cursor: ns-resize; }
-.handle-L { left: 0; top: 50%; cursor: ew-resize; } .handle-R { left: 100%; top: 50%; cursor: ew-resize; }
-.note-picture[data-wrap="inline"] :is(.handle-T,.handle-B,.handle-L,.handle-R) { display: none; }
+/* Compact concentric corners on tiny pictures (< 44 px): 16/24 (2/3) exact scale matches 2.5 px image radius. */
+.note-picture[data-tiny="1"] :is(.handle-TL,.handle-TR,.handle-BL,.handle-BR) { width: 16px; height: 16px; margin: -8px; }
+.note-picture[data-tiny="1"] .picture-handle svg { width: 16px; height: 16px; }
+.note-picture[data-tiny="1"] .picture-handle .handle-accent { stroke-width: 3.8; }
+.note-picture[data-tiny="1"] .picture-handle:is(:hover,:active) .handle-accent { stroke-width: 4.6; }
+/* DropLine edge pills anchored on the exact same -12 px origin & 3 px outer track as the corners. */
+:is(.handle-L,.handle-R) { width: 24px; height: min(44px, 56%); margin: 0 0 0 -12px; top: 50%; transform: translateY(-50%); }
+.handle-L { left: 0; cursor: ew-resize; }
+.handle-R { left: 100%; cursor: ew-resize; }
+:is(.handle-T,.handle-B) { width: min(44px, 56%); height: 24px; margin: -12px 0 0 0; left: 50%; transform: translateX(-50%); }
+.handle-T { top: 0; cursor: ns-resize; }
+.handle-B { top: 100%; cursor: ns-resize; }
+:is(.handle-L,.handle-R,.handle-T,.handle-B)::after {
+  content: ''; display: block; border-radius: 999px; opacity: 0.88;
+  background: linear-gradient(var(--rim-top, var(--link)), var(--rim-body, var(--link)) 42%, var(--rim-bottom, var(--link)));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rim-body, var(--link)) 18%, transparent);
+  transition: transform 160ms cubic-bezier(.215, .61, .355, 1), opacity 160ms ease-out, box-shadow 160ms ease-out;
+}
+:is(.handle-L,.handle-R)::after { width: 3.5px; height: 100%; max-height: 30px; min-height: 14px; animation: drop-line-grow-y 160ms cubic-bezier(.215, .61, .355, 1) both; }
+.handle-L::after { margin-right: 6px; }
+.handle-R::after { margin-left: 6px; }
+:is(.handle-T,.handle-B)::after {
+  width: 100%; max-width: 30px; min-width: 14px; height: 3.5px;
+  background: linear-gradient(90deg, var(--rim-top, var(--link)), var(--rim-body, var(--link)) 42%, var(--rim-bottom, var(--link)));
+  animation: drop-line-grow-x 160ms cubic-bezier(.215, .61, .355, 1) both;
+}
+.handle-T::after { margin-bottom: 6px; }
+.handle-B::after { margin-top: 6px; }
+:is(.handle-L,.handle-R,.handle-T,.handle-B):is(:hover,:active)::after {
+  opacity: 1;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rim-body, var(--link)) 28%, transparent), 0 0 8px var(--rim-light, var(--link));
+}
+:is(.handle-L,.handle-R):is(:hover,:active)::after { transform: scaleY(1.18) scaleX(1.2); }
+:is(.handle-T,.handle-B):is(:hover,:active)::after { transform: scaleX(1.18) scaleY(1.2); }
+.note-picture[data-lock-aspect="true"] :is(.handle-T,.handle-B,.handle-L,.handle-R),
+.note-picture[data-rail-x="0"] :is(.handle-L,.handle-R),
+.note-picture[data-rail-y="0"] :is(.handle-T,.handle-B) { display: none; }
+/* While moving or resizing, keep non-active handles out of the way so the picture stays unobstructed. */
+.note-picture[data-gesture="move"] .picture-handle { opacity: 0; pointer-events: none; }
+.note-picture[data-gesture="resize"] .picture-handle { opacity: 0; }
+.note-picture[data-active-handle="TL"] .handle-TL,
+.note-picture[data-active-handle="TR"] .handle-TR,
+.note-picture[data-active-handle="BL"] .handle-BL,
+.note-picture[data-active-handle="BR"] .handle-BR,
+.note-picture[data-active-handle="T"] .handle-T,
+.note-picture[data-active-handle="B"] .handle-B,
+.note-picture[data-active-handle="L"] .handle-L,
+.note-picture[data-active-handle="R"] .handle-R { opacity: 1; }
 /* The one drag/drop separator across the note, matching the dashboard's DropLine:
    a 4 px rounded accent bar with a soft 3 px glow that grows in, glides, and fades out. */
 .drop-line, .drop-line-cursor {
@@ -182,13 +242,6 @@ html, body {
 .block-drag-handle:active { cursor: grabbing; transform: scale(0.96); }
 .block-drag-handle:focus-visible { outline: none; box-shadow: var(--chosen-near); }
 :is(.output-mode, .read-only) .block-drag-handle, .note-embed.name-only .block-drag-handle { display: none !important; }
-
-
-.picture-handle svg { width: 22px; height: 22px; fill: none; overflow: visible; pointer-events: none; stroke-linecap: round; stroke-linejoin: round; }
-.handle-contrast { stroke: var(--handle-contrast,var(--menu-background)); stroke-width: 4.25; }
-.handle-accent { stroke-width: 2.25; }
-:is(.handle-T,.handle-B,.handle-L,.handle-R) .handle-contrast { stroke-width: 5; }
-:is(.handle-T,.handle-B,.handle-L,.handle-R) .handle-accent { stroke-width: 3; }
 
 .picture-selected .picture-handle { visibility: visible; pointer-events: auto; }
 
