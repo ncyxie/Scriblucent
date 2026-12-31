@@ -81,6 +81,17 @@ internal static class WebEditorLook
             SurfaceMaterialKind.Tinted, at.TryFindResource("SurfaceMaterialIsDark") is true, ResourceColor(at, "EditorToolActiveForeground", selection)).Colors;
         var menuMaterial = Rendering.SurfaceMaterialPalette.Get(ResourceColor(at, "CardBackground", Colors.White),
             SurfaceMaterialKind.Raised, at.TryFindResource("SurfaceMaterialIsDark") is true, foreground).Colors;
+        static Color GradientStart(FrameworkElement host, string key, Color fallback) => host.TryFindResource(key) switch
+        {
+            GradientBrush { GradientStops.Count: > 0 } gradient => gradient.GradientStops[0].Color,
+            SolidColorBrush brush => brush.Color,
+            Color color => color,
+            _ => fallback
+        };
+        static Color ScaleAlpha(Color color, double factor) => Color.FromArgb((byte)Math.Clamp(Math.Round(color.A * factor), 0, 255), color.R, color.G, color.B);
+        var commandLight = at.TryFindResource("CommandSurfaceLightColor") is Color cl ? cl : Color.FromArgb(28, 67, 92, 236);
+        var hoverWash = ScaleAlpha(GradientStart(at, "ControlHoverSurfaceWash", Color.FromArgb(0x20, 67, 92, 236)), 0.60);
+        var hoverEdge = ScaleAlpha(GradientStart(at, "ControlHoverSurfaceEdge", Color.FromArgb(0x75, 67, 92, 236)), 0.50);
         // As strong next to the edge as the app's own (SelectionLight).
         var rim = ResourceColor(at, "AccentRimBody", Color.FromRgb(87,116,244)); var light = Color.FromArgb(at.TryFindResource("SurfaceMaterialIsDark") is true ? (byte)190 : (byte)140, rim.R, rim.G, rim.B);
         return new JsonObject
@@ -114,7 +125,13 @@ internal static class WebEditorLook
             ["action-active-edge"] = Css(ResourceColor(at, "EditorToolActiveBorder", Color.FromRgb(90,106,184))),
             ["action-active-edge-top"] = Css(activeActionMaterial.EdgeTop),
             ["action-active-edge-bottom"] = Css(activeActionMaterial.EdgeBottom),
-            ["action-light"] = Css(at.TryFindResource("CommandSurfaceLightColor") is Color commandLight ? commandLight : Color.FromArgb(28,67,92,236)),
+            ["action-light"] = Css(commandLight),
+            ["item-hover-wash"] = Css(hoverWash),
+            ["item-hover-edge"] = Css(hoverEdge),
+            ["item-hover-fallback"] = Css(ResourceColor(at, "HoverBackground", Color.FromRgb(0xFA, 0xFB, 0xFC))),
+            ["item-light-mid"] = Css(ScaleAlpha(commandLight, 0.35)),
+            ["item-light-edge"] = Css(ScaleAlpha(commandLight, 2.4)),
+            ["item-light-edge-mid"] = Css(ScaleAlpha(commandLight, 2.4 * 0.35)),
             ["danger"] = Css(ResourceColor(at, "AccentDangerSubtleForeground", Color.FromRgb(159,45,45))),
             ["danger-surface"] = Css(ResourceColor(at, "AccentDangerSubtle", Color.FromRgb(246,222,222))),
             ["danger-surface-hover"] = Css(ResourceColor(at, "AccentDangerSubtleHover", Color.FromRgb(239,202,202))),

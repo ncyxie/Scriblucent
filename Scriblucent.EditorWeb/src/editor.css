@@ -675,8 +675,7 @@ body.formula-dragging, body.formula-dragging * { cursor: grabbing !important; us
 .note-toggle [data-toggle-body] { margin-top:6px; }
 .note-toggle.folded > div > [data-toggle-body] { display:none; }
 .container-actions { display:flex; gap:2px; }
-:is(.container-actions,.column-tools) :is(button,select) { border:1px solid var(--menu-border); border-radius:10px; padding:8px 12px; background:transparent; color:var(--menu-foreground); font:inherit; cursor:pointer; transition:background-color 140ms ease-out, color 140ms ease-out; }
-:is(.container-actions,.column-tools) button:hover:not(:disabled) { background:var(--menu-hover, rgba(127, 127, 127, 0.15)); color:var(--menu-foreground); }
+:is(.container-actions,.column-tools) :is(button,select) { border:1px solid var(--menu-border); border-radius:10px; padding:8px 12px; background:transparent; color:var(--menu-foreground); font:inherit; cursor:pointer; }
 :is(.container-actions,.column-tools) :is(button,select):disabled { color:var(--text-secondary); opacity:0.55; cursor:default; }
 .note-columns { position:relative; margin:10px 0; padding-left:24px; box-sizing:border-box; width:var(--columns-width,auto); max-width:100%; min-width:0; white-space:normal; }
 .column-content { display:grid; gap:24px; min-width:0; }
@@ -762,9 +761,88 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
   padding: 8px 12px;
   margin: 1px 2px;
   border-radius: 10px;
-  cursor: default;
+  cursor: pointer;
 }
-.slash-item.active { background: var(--menu-hover, rgba(127, 127, 127, 0.15)); }
+/* Native ContextMenu item hover recipe (StateSurfaceMotionBehavior + CommandSurfaceLight):
+   soft diagonal ControlHoverSurfaceWash + pointer-following radial glow and 1 px illuminated rim. */
+:is(.slash-menu .slash-item, .structural-menu > button:not(:disabled), .structural-menu .column-tools button:not(:disabled)) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: background-color 160ms cubic-bezier(0.61, 1, 0.88, 1);
+}
+:is(.slash-menu .slash-item, .structural-menu > button:not(:disabled), .structural-menu .column-tools button:not(:disabled))::before,
+:is(.slash-menu .slash-item, .structural-menu > button:not(:disabled), .structural-menu .column-tools button:not(:disabled))::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms cubic-bezier(0.61, 1, 0.88, 1);
+}
+/* Wash layer: diagonal ControlHoverSurfaceWash + radial CommandSurfaceLight wash (spills gently onto neighbor rows). */
+:is(.slash-menu .slash-item, .structural-menu > button:not(:disabled), .structural-menu .column-tools button:not(:disabled))::before {
+  z-index: -1;
+  background: linear-gradient(135deg, var(--item-hover-wash, rgba(67, 92, 236, 0.075)) 0%, transparent 80%);
+}
+:is(.slash-menu .slash-item, .structural-menu > button:not(:disabled), .structural-menu .column-tools button:not(:disabled)):is(:hover, .active)::before {
+  opacity: 1;
+  transition-duration: 140ms;
+}
+:is(.slash-menu .slash-item, .structural-menu > button:not(:disabled), .structural-menu .column-tools button:not(:disabled))[data-light="own"]::before {
+  opacity: 1;
+  transition-duration: 140ms;
+  background:
+    radial-gradient(ellipse var(--rx, 140px) var(--ry, 40px) at var(--px, 50%) var(--py, 50%),
+      var(--action-light, rgba(67, 92, 236, 0.11)) 0%,
+      var(--item-light-mid, rgba(67, 92, 236, 0.04)) 50%,
+      transparent 100%),
+    linear-gradient(135deg, var(--item-hover-wash, rgba(67, 92, 236, 0.075)) 0%, transparent 80%);
+}
+:is(.slash-menu .slash-item, .structural-menu > button:not(:disabled), .structural-menu .column-tools button:not(:disabled))[data-light="spill"]::before {
+  opacity: 0.72;
+  transition-duration: 140ms;
+  background:
+    radial-gradient(ellipse var(--rx, 140px) var(--ry, 40px) at var(--px, 50%) var(--py, 50%),
+      var(--action-light, rgba(67, 92, 236, 0.11)) 0%,
+      var(--item-light-mid, rgba(67, 92, 236, 0.04)) 50%,
+      transparent 100%);
+}
+/* 1 px illuminated rim layer (2.4x gain on the hovered item; spill rows never light a rim). */
+:is(.slash-menu .slash-item, .structural-menu > button:not(:disabled), .structural-menu .column-tools button:not(:disabled))::after {
+  padding: 1px;
+  box-sizing: border-box;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  background: linear-gradient(135deg, var(--item-hover-edge, rgba(67, 92, 236, 0.23)) 0%, transparent 80%);
+}
+:is(.slash-menu .slash-item, .structural-menu > button:not(:disabled), .structural-menu .column-tools button:not(:disabled)):is(:hover, .active)::after {
+  opacity: 1;
+  transition-duration: 140ms;
+}
+:is(.slash-menu .slash-item, .structural-menu > button:not(:disabled), .structural-menu .column-tools button:not(:disabled))[data-light="own"]::after {
+  opacity: 1;
+  transition-duration: 140ms;
+  background:
+    radial-gradient(ellipse var(--rx, 140px) var(--ry, 40px) at var(--px, 50%) var(--py, 50%),
+      var(--item-light-edge, rgba(67, 92, 236, 0.26)) 0%,
+      var(--item-light-edge-mid, rgba(67, 92, 236, 0.09)) 50%,
+      transparent 100%);
+}
+/* In value-picker menus (callout kinds, embedded note parts), .active marks the current choice quietly instead of looking like a stuck hover glow. */
+:is(.note-callout-menu, .embed-parts) .slash-item.active { font-weight: 600; }
+:is(.note-callout-menu, .embed-parts) .slash-item.active:not(:hover):not([data-light="own"])::before {
+  opacity: 1;
+  background: color-mix(in srgb, var(--rim-body, var(--link)) 10%, transparent);
+}
+:is(.note-callout-menu, .embed-parts) .slash-item.active:not(:hover):not([data-light="own"])::after { opacity: 0; }
+:is(.reduced-motion, .no-pointer-light) :is(.slash-menu .slash-item, .structural-menu > button:not(:disabled), .structural-menu .column-tools button:not(:disabled))::after { display: none; }
+.reduced-motion :is(.slash-menu .slash-item, .structural-menu > button:not(:disabled), .structural-menu .column-tools button:not(:disabled)):is(:hover, .active)::before {
+  background: var(--item-hover-fallback, rgba(127, 127, 127, 0.12));
+}
 
 /* Footnotes: a small blue number in the text, its words smaller and greyer under a thin line at the end. */
 .footnote-ref { position: relative; z-index: 0; padding: 0 0.06em; border-radius: 5px; vertical-align: 0.38em; font-size: 0.68em; font-weight: 400; font-style: normal; line-height: 0; color: var(--link); cursor: pointer; }
@@ -817,7 +895,6 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .embed-rest:hover { background: var(--menu-hover, var(--selection)); box-shadow: 0 0 5px 1px var(--rim-light, transparent); }
 .embed-parts { gap: 0; max-height: min(320px, 60vh); overflow-y: auto; }
 .embed-parts > .slash-item { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.embed-parts > .slash-item:is(.active, :hover) { background: var(--menu-hover); }
 .note-embed.name-only { padding-block: 6px; }
 .output-mode .note-embed { border-color: #c9ccd6; background: white; }
 .output-mode .embed-head button, .output-mode .embed-rest { display: none; }

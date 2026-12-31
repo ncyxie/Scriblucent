@@ -12,9 +12,66 @@ const Shortest = 120;
 
 import { noteOptions } from './options';
 
+const litMenus = new WeakSet<HTMLElement>();
+const activeMenus = new Set<() => void>();
+let globalClearWired = false;
+const MenuItemSelector = '.slash-item, :scope > button:not(:disabled), .column-tools button:not(:disabled)';
+
+/**
+ * Mirrors native WPF CommandSurfaceLight (CommandLightRole.Item) across every in-page menu:
+ * updates pointer coordinates and footprint radii on the hovered row and spills soft wash onto
+ * adjacent rows within reach without lighting their rims.
+ */
+function attachMenuLight(menu: HTMLElement) {
+  if (litMenus.has(menu) || menu.classList.contains('footnote-card')) return;
+  litMenus.add(menu);
+  if (!globalClearWired) {
+    globalClearWired = true;
+    const clearAll = () => { for (const fn of activeMenus) fn(); };
+    window.addEventListener('blur', clearAll);
+    document.addEventListener('pointerleave', clearAll);
+  }
+  let frame = 0, lastX = 0, lastY = 0, inside = false;
+  const clear = () => {
+    inside = false;
+    if (frame) { cancelAnimationFrame(frame); frame = 0; }
+    for (const item of menu.querySelectorAll<HTMLElement>('[data-light]')) delete item.dataset.light;
+    activeMenus.delete(clear);
+  };
+  const paint = () => {
+    frame = 0;
+    if (!inside || menu.hidden || !menu.isConnected || noteOptions.reducedMotion || !noteOptions.pointerLight) { clear(); return; }
+    for (const item of menu.querySelectorAll<HTMLElement>(MenuItemSelector)) {
+      const r = item.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) { delete item.dataset.light; continue; }
+      const rx = Math.max(18, Math.min(170, r.width * 0.65 + r.height * 0.35));
+      const ry = Math.max(18, Math.min(120, r.height * 0.85 + Math.min(r.width, r.height * 2) * 0.12));
+      const hit = lastX >= r.left && lastX <= r.right && lastY >= r.top && lastY <= r.bottom;
+      const reaches = lastX + rx >= r.left && lastX - rx <= r.right && lastY + ry >= r.top && lastY - ry <= r.bottom;
+      if (!reaches) { delete item.dataset.light; continue; }
+      item.style.setProperty('--px', `${lastX - r.left}px`);
+      item.style.setProperty('--py', `${lastY - r.top}px`);
+      item.style.setProperty('--rx', `${rx}px`);
+      item.style.setProperty('--ry', `${ry}px`);
+      item.dataset.light = hit ? 'own' : 'spill';
+    }
+  };
+  menu.addEventListener('pointermove', event => {
+    lastX = event.clientX; lastY = event.clientY; inside = true;
+    activeMenus.add(clear);
+    if (!frame) frame = requestAnimationFrame(paint);
+  });
+  menu.addEventListener('scroll', () => {
+    if (inside && !frame) frame = requestAnimationFrame(paint);
+  }, { passive: true });
+  menu.addEventListener('pointerleave', clear);
+}
+
 /** Places an absolutely positioned menu (a child of `host`) beside `anchor` (viewport coordinates).
  * With `opening`, it arrives as the app's popups do (openMenu). */
 export function placeMenu(menu: HTMLElement, host: HTMLElement, anchor: { left: number; top: number; bottom: number }, opening = false) {
+  attachMenuLight(menu);
+  for (const item of menu.querySelectorAll<HTMLElement>('[data-light]')) delete item.dataset.light;
   const viewHeight = document.documentElement.clientHeight || window.innerHeight;
   const viewWidth = document.documentElement.clientWidth || window.innerWidth;
   const below = viewHeight - anchor.bottom - Gap - Edge;

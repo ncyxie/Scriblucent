@@ -20,7 +20,7 @@ import { insertFootnote } from './footnotes';
  * follows the Markdown setting. Styled like the app's menus, with a static shadow.
  */
 
-interface SlashState { open: boolean; from: number; query: string; index: number }
+interface SlashState { open: boolean; from: number; query: string; index: number; pointer?: boolean }
 const Closed: SlashState = { open: false, from: 0, query: '', index: 0 };
 const SlashKey = new PluginKey<SlashState>('noteSlashMenu');
 
@@ -104,21 +104,36 @@ function choose(view: EditorView, state: SlashState, item: Item) {
   view.focus();
 }
 
+const renderedKey = new WeakMap<HTMLElement, string>();
+
 function render(menu: HTMLElement, view: EditorView, state: SlashState) {
-  if (!state.open) { menu.hidden = true; return; }
+  if (!state.open) { menu.hidden = true; renderedKey.delete(menu); return; }
   const items = matches(state.query);
-  if (!items.length) { menu.hidden = true; return; }
+  if (!items.length) { menu.hidden = true; renderedKey.delete(menu); return; }
+  const active = ((state.index % items.length) + items.length) % items.length;
+  const key = `${state.from}:${state.query}:${items.map(i => i.id).join(',')}`;
   const opening = menu.hidden === true;
+  if (renderedKey.get(menu) === key && !opening) {
+    const rows = menu.querySelectorAll<HTMLElement>('.slash-item');
+    rows.forEach((row, i) => {
+      row.classList.toggle('active', i === active);
+      if (!state.pointer) delete row.dataset.light;
+    });
+    if (!state.pointer) rows[active]?.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  renderedKey.set(menu, key);
   menu.replaceChildren(...items.map((item, i) => {
     const row = document.createElement('div');
-    row.className = i === state.index % items.length ? 'slash-item active' : 'slash-item';
+    row.className = i === active ? 'slash-item active' : 'slash-item';
+    row.dataset.index = String(i);
     row.textContent = label(item);
     row.addEventListener('mousedown', event => { event.preventDefault(); choose(view, state, item); });
     return row;
   }));
   menu.hidden = false;
   placeMenu(menu, menu.parentElement!, view.coordsAtPos(state.from), opening);
-  menu.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
+  if (!state.pointer) menu.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
 }
 
 export const NoteSlashMenu = Extension.create({
@@ -159,7 +174,7 @@ export const NoteSlashMenu = Extension.create({
             if (!state?.open) return false;
             const items = matches(state.query);
             if (!items.length) return false;
-            const move = (by: number) => view.dispatch(view.state.tr.setMeta(SlashKey, { ...state, index: (state.index + by + items.length) % items.length }));
+            const move = (by: number) => view.dispatch(view.state.tr.setMeta(SlashKey, { ...state, index: (state.index + by + items.length) % items.length, pointer: false }));
             switch (event.key) {
               case 'ArrowDown': move(1); return true;
               case 'ArrowUp': move(-1); return true;
@@ -181,6 +196,14 @@ export const NoteSlashMenu = Extension.create({
           menu.className = 'slash-menu';
           menu.hidden = true;
           menu.setAttribute('role', 'listbox');
+          menu.addEventListener('pointermove', event => {
+            const row = (event.target as Element | null)?.closest<HTMLElement>('.slash-item');
+            const state = SlashKey.getState(view.state);
+            if (!row || !state?.open) return;
+            const index = Number(row.dataset.index);
+            if (!Number.isInteger(index) || index === state.index) return;
+            view.dispatch(view.state.tr.setMeta(SlashKey, { ...state, index, pointer: true }));
+          });
           view.dom.parentElement?.appendChild(menu);
           return {
             update(updated: EditorView, previous: EditorState) {

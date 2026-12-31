@@ -18,7 +18,6 @@ export function blockMenu(root: HTMLElement, menu: HTMLElement, view: EditorView
   trigger.onclick = event => {
     if (!menu.hidden) { close(); return; }
     view.dom.parentElement!.append(menu); menu.hidden = false; trigger.setAttribute('aria-expanded', 'true');
-    menu.classList.remove('menu-opening'); void menu.offsetWidth; menu.classList.add('menu-opening');
     document.addEventListener('mousedown', outside, true); document.addEventListener('keydown', key);
     placeMenu(menu, view.dom.parentElement!, trigger.getBoundingClientRect(), true);
     if (event.detail === 0) menu.querySelector<HTMLElement>('select,button:not(:disabled)')?.focus();

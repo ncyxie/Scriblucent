@@ -101,7 +101,14 @@ internal static partial class Program
             Require(True("!document.querySelector('.note-columns').classList.contains('stacked-columns')"), "Columns did not restore on grow."); Pass("columns stack and restore without modifying stored proportions");
             Js("document.querySelector('.column-menu-trigger').dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}))"); Pump(220);
             Require(True("!!document.querySelector('.structural-menu:not([hidden])')"), "The column options menu did not open.");
+            Js("(() => { const m = document.querySelector('.structural-menu:not([hidden])'), b = m.querySelector('button:not(:disabled)'), r = b.getBoundingClientRect(); m.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + r.width * 0.35, clientY: r.top + r.height * 0.5 })); })()"); Pump(180);
+            Require(True("document.querySelector('.structural-menu:not([hidden]) button:not(:disabled)').dataset.light === 'own'"), "Hovering a column menu entry did not activate native pointer light.");
             CaptureColumns("column-menu-Light.png");
+            surface.Post(new JsonObject { ["type"] = HostMessage.Options, ["options"] = Options(true) }); Pump(180);
+            Js("if (!document.querySelector('.structural-menu:not([hidden])')) document.querySelector('.column-menu-trigger').dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}))"); Pump(220);
+            Js("(() => { const m = document.querySelector('.structural-menu:not([hidden])'), b = m.querySelector('button:not(:disabled)'), r = b.getBoundingClientRect(); m.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + r.width * 0.35, clientY: r.top + r.height * 0.5 })); })()"); Pump(180);
+            CaptureColumns("column-menu-Dark.png");
+            surface.Post(new JsonObject { ["type"] = HostMessage.Options, ["options"] = Options(false) }); Pump(140);
             Js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))"); Pump(100);
             Require(True("!document.querySelector('.structural-menu:not([hidden])')"), "Escape did not dismiss the structural menu.");
             Pass("structural options open on demand and dismiss without touching content");
