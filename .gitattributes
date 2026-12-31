@@ -1,2 +1,4 @@
 # These files are compared byte for byte; Windows line endings would change their checksums.
 Scriblucent.Tests/TestData/Library/* text eol=lf
+# The editor page names its styles by their checksum, which must be the same on every computer.
+Scriblucent.EditorWeb/src/*.css text eol=lf
