@@ -164,8 +164,8 @@ export function spellingAt(editor: Editor, pos: number) {
 }
 
 /** One paragraph's squiggles: a small layer of their own, moved (not drawn again) when the text
- * above changes height. */
-interface Drawn { group: HTMLElement; element: HTMLElement; top: number; shift: number }
+ * above changes height, and redrawn when the block's own box changes size or is replaced. */
+interface Drawn { group: HTMLElement; element: HTMLElement; left: number; top: number; width: number; height: number; shiftX: number; shiftY: number }
 
 /** Squiggle drawing per frame: a long note scrolled fast draws a little each frame instead of
  * stopping the scroll to draw a screenful at once. */
@@ -201,7 +201,11 @@ class SquiggleLayer {
 
   /** Discard old geometry now; measure after responsive tables and width transitions settle. */
   invalidateLayout() {
-    if (this.layoutFrame || this.settleFrame || !enabled) return;
+    if (!enabled) return;
+    cancelAnimationFrame(this.layoutFrame);
+    cancelAnimationFrame(this.settleFrame);
+    this.layoutFrame = 0;
+    this.settleFrame = 0;
     this.layer.replaceChildren();
     this.drawn.clear(); this.queue = []; this.range = null;
     this.layoutFrame = requestAnimationFrame(() => {
@@ -344,7 +348,8 @@ class SquiggleLayer {
       }
       if (group.firstChild) {
         fragment.appendChild(group);
-        this.drawn.set(key, { group, element, top: element.getBoundingClientRect().top + top, shift: 0 });
+        const rect = element.getBoundingClientRect();
+        this.drawn.set(key, { group, element, left: rect.left + left, top: rect.top + top, width: rect.width, height: rect.height, shiftX: 0, shiftY: 0 });
       }
     }
     this.layer.appendChild(fragment);
@@ -370,19 +375,37 @@ class SquiggleLayer {
         return false;
       });
       const host = this.layer.parentElement!;
-      const top = host.scrollTop - host.getBoundingClientRect().top;
+      const box = host.getBoundingClientRect();
+      const left = host.scrollLeft - box.left;
+      const top = host.scrollTop - box.top;
+      let needsRedraw = false;
       for (const [key, drawn] of this.drawn) {
-        if (!present.has(key) || !drawn.element.isConnected) {
+        if (!present.has(key)) {
           this.drop(key);
           continue;
         }
-        const now = drawn.element.getBoundingClientRect().top + top;
-        if (Math.abs(now - drawn.top) > 0.5) {
-          drawn.shift += now - drawn.top;
-          drawn.top = now;
-          drawn.group.style.transform = `translateY(${drawn.shift}px)`;
+        if (!drawn.element.isConnected) {
+          this.drop(key);
+          needsRedraw = true;
+          continue;
+        }
+        const rect = drawn.element.getBoundingClientRect();
+        if (Math.abs(rect.width - drawn.width) > 0.5 || Math.abs(rect.height - drawn.height) > 0.5) {
+          this.drop(key);
+          needsRedraw = true;
+          continue;
+        }
+        const nowLeft = rect.left + left;
+        const nowTop = rect.top + top;
+        if (Math.abs(nowLeft - drawn.left) > 0.5 || Math.abs(nowTop - drawn.top) > 0.5) {
+          drawn.shiftX += nowLeft - drawn.left;
+          drawn.shiftY += nowTop - drawn.top;
+          drawn.left = nowLeft;
+          drawn.top = nowTop;
+          drawn.group.style.transform = `translate(${drawn.shiftX}px, ${drawn.shiftY}px)`;
         }
       }
+      if (needsRedraw) this.ensure();
     });
   }
 

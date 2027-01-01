@@ -5,6 +5,7 @@ import { Plugin, TextSelection, type EditorState, type Transaction } from '@tipt
 import { CellSelection, TableMap, addColumn, addRow, goToNextCell, mergeCells, removeColumn, removeRow, splitCell } from '@tiptap/pm/tables';
 import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/pm/view';
 import { FormattingStep, sameStructure } from './paragraphs';
+import { relayoutSpelling } from './spell';
 import { withFreshListIds } from './lists';
 import { noteOptions } from './options';
 import type { TableAction } from './protocol';
@@ -544,8 +545,6 @@ function resizing(editor: Editor): Plugin {
     window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); window.removeEventListener('keydown', key, true); window.removeEventListener('blur', cancel);
     view.dom.removeEventListener('lostpointercapture', cancel);
     if (view.dom.hasPointerCapture?.(current.pointer)) view.dom.releasePointerCapture(current.pointer);
-    document.body.classList.remove('table-resizing');
-    hideGuide();
     current.table.preview = null; current.table.schedule(); current.table.layout();
     const pos = current.table.getPos();
     if (commit && pos !== undefined && current.preview.some((w, i) => Math.abs(w - current.original[i]) > .01)) {
@@ -553,8 +552,11 @@ function resizing(editor: Editor): Plugin {
       if (table?.type.name === 'table') {
         const ref: TableRef = { table, pos, start: pos + 1, map: TableMap.get(table), row: 0, column: 0, cell: 1 };
         setWidths(editor, ref, current.preview);
+        relayoutSpelling(editor);
       }
     }
+    document.body.classList.remove('table-resizing');
+    hideGuide();
     view.dom.classList.remove('resize-cursor');
   };
   const move = (event: MouseEvent) => {

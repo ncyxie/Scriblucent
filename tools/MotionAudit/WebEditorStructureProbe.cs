@@ -318,6 +318,56 @@ internal static partial class Program
             }
         }
         pass("collapse arrows follow headings, inline font sizes, indentation, wrapping and zoom in both themes");
+        // Collapsible section options use styled menu rows (no native <select>) and close smoothly after choosing a heading level.
+        Wait(surface.Core!.ExecuteScriptAsync("document.querySelector('.note-toggle > .structural-menu-trigger').click()")); Pump(220);
+        var sectionMenu = Wait(surface.Core!.ExecuteScriptAsync("(()=>{const m=document.querySelector('.toggle-menu:not([hidden])');if(!m)return 'missing';return [!m.querySelector('select'),m.querySelectorAll('[data-section-level]').length,m.querySelector('[data-section-level=\"0\"]')?.classList.contains('active')].join('|')})()"));
+        Require(sectionMenu == "\"true|7|true\"", "Collapsible section menu did not render styled heading rows: " + sectionMenu);
+        using (var sectionShot = File.Create(Path.Combine(_output, "section-menu-Dark.png")))
+            Wait(surface.Core!.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, sectionShot));
+        Wait(surface.Core!.ExecuteScriptAsync("document.querySelector('.toggle-menu:not([hidden]) [data-section-level=\"2\"]').click()")); Pump(260);
+        Require(Wait(surface.Core!.ExecuteScriptAsync("document.querySelector('.note-toggle').dataset.level")) == "\"2\"", "Choosing Heading 2 in collapsible section menu did not update section level.");
+        Require(Wait(surface.Core!.ExecuteScriptAsync("!document.querySelector('.toggle-menu:not([hidden])')")) == "true", "Collapsible section menu stayed open after picking a style.");
+        pass("collapsible section menu uses styled rows, updates heading level, and closes smoothly");
+        // Spell-check zigzags follow collapsible section heading changes and folding without staying at old coordinates.
+        var spellOpts = options(false); spellOpts["zoom"] = 1; spellOpts["spellCheck"] = true;
+        var spellDoc = ScribDoc.Doc([Section("Wroongword title", 0), ScribDoc.Paragraph("Belooow word")]);
+        var spellReceived = false;
+        void OnSpell(JsonObject msg)
+        {
+            if (ScribDoc.Text(msg["type"]) != "spellCheck") return;
+            var gen = msg["generation"]!.GetValue<int>();
+            var results = new JsonArray();
+            foreach (var block in msg["blocks"]!.AsArray())
+            {
+                var text = ScribDoc.Text(block!["text"]) ?? "";
+                var spans = new JsonArray();
+                if (text.StartsWith("Wroongword")) { spans.Add(0); spans.Add(10); }
+                if (text.StartsWith("Belooow")) { spans.Add(0); spans.Add(7); }
+                results.Add(new JsonObject { ["key"] = block["key"]!.GetValue<int>(), ["spans"] = spans });
+            }
+            surface.Post(new JsonObject { ["type"] = HostMessage.SpellResults, ["generation"] = gen, ["results"] = results });
+            spellReceived = true;
+        }
+        surface.MessageReceived += OnSpell;
+        try
+        {
+            Wait(surface.LoadAsync(spellDoc, spellOpts));
+            var waitSpell = System.Diagnostics.Stopwatch.StartNew();
+            while ((!spellReceived || Wait(surface.Core!.ExecuteScriptAsync("document.querySelectorAll('.spell-block > div').length")) != "2") && waitSpell.ElapsedMilliseconds < 4000) Pump(40);
+            Require(Wait(surface.Core!.ExecuteScriptAsync("document.querySelectorAll('.spell-block > div').length")) == "2", "Spell squiggles did not draw on collapsible section and paragraph.");
+            var beforeSquiggle = JsonNode.Parse(JsonNode.Parse(Wait(surface.Core!.ExecuteScriptAsync("JSON.stringify((()=>{const s=[...document.querySelectorAll('.spell-block > div')].map(d=>d.getBoundingClientRect());const t=document.querySelector('[data-toggle-title]').getBoundingClientRect();return {titleW:s[0].width,titleBot:s[0].bottom,titleElBot:t.bottom,belowTop:s[1].top}})())"))!)!.GetValue<string>())!;
+            Wait(surface.Core!.ExecuteScriptAsync("document.querySelector('.note-toggle > .structural-menu-trigger').click()")); Pump(150);
+            Wait(surface.Core!.ExecuteScriptAsync("document.querySelector('.toggle-menu:not([hidden]) [data-section-level=\"1\"]').click()")); Pump(300);
+            var afterLevel = JsonNode.Parse(JsonNode.Parse(Wait(surface.Core!.ExecuteScriptAsync("JSON.stringify((()=>{const s=[...document.querySelectorAll('.spell-block > div')].map(d=>d.getBoundingClientRect());const t=document.querySelector('[data-toggle-title]').getBoundingClientRect();return {count:s.length,titleW:s[0]?.width??0,titleBot:s[0]?.bottom??0,titleElBot:t.bottom,belowTop:s[1]?.top??0}})())"))!)!.GetValue<string>())!;
+            Require((int)afterLevel["count"]! == 2 && (double)afterLevel["titleW"]! > (double)beforeSquiggle["titleW"]! + 20 && Math.Abs((double)afterLevel["titleBot"]! - (double)afterLevel["titleElBot"]!) < 6,
+                $"Spell squiggle did not grow/reposition when collapsible section became Heading 1: before={beforeSquiggle} after={afterLevel}");
+            Wait(surface.Core!.ExecuteScriptAsync("document.querySelector('.toggle-disclosure').click()")); Pump(300);
+            var afterFold = JsonNode.Parse(JsonNode.Parse(Wait(surface.Core!.ExecuteScriptAsync("JSON.stringify((()=>{const s=[...document.querySelectorAll('.spell-block > div')].map(d=>d.getBoundingClientRect());const p=document.querySelector('.note-surface > p').getBoundingClientRect();return {count:s.length,belowTop:s[1]?.top??0,pBot:p.bottom}})())"))!)!.GetValue<string>())!;
+            Require((int)afterFold["count"]! == 2 && (double)afterFold["belowTop"]! < (double)afterLevel["belowTop"]! - 10 && Math.Abs((double)afterFold["belowTop"]! - (double)afterFold["pBot"]!) < 6,
+                $"Spell squiggle below folded collapsible section stayed at old position: afterLevel={afterLevel} afterFold={afterFold}");
+            pass("spell-check squiggles follow collapsible section heading level changes and folding");
+        }
+        finally { surface.MessageReceived -= OnSpell; }
         var calloutOptions = options(true); calloutOptions["zoom"] = 1;
         Wait(surface.LoadAsync(ScribDoc.Doc([new JsonObject { ["type"] = "callout", ["attrs"] = new JsonObject { ["kind"] = "tip" }, ["content"] = new JsonArray(ScribDoc.Paragraph("Callout appearance")) }]), calloutOptions)); Pump(150);
         Wait(surface.Core!.ExecuteScriptAsync("document.querySelector('.note-callout-icon').dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true}))")); Pump(200);

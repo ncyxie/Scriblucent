@@ -7,6 +7,7 @@ import { imageCommand } from './pictures';
 import { noteOptions } from './options';
 import { DropLine, placeDragCard } from './dropLine';
 import { TextBlockSelector } from './textBlocks';
+import { relayoutSpelling } from './spell';
 
 /** Dragging a picture to move it, and its eight handles to resize it. */
 
@@ -164,6 +165,7 @@ export function startPictureGesture(host: GestureHost, event: PointerEvent, hand
       active = true;
       dom.dataset.gesture = handle ? 'resize' : 'move';
       if (handle) dom.dataset.activeHandle = handle;
+      document.body.classList.add('picture-gesture');
       host.hideActions();
     }
   };
@@ -229,7 +231,9 @@ export function startPictureGesture(host: GestureHost, event: PointerEvent, hand
       if (handle) imageCommand(editor, 'update', { id: start.mediaId, attrs: { width: size.width, height: size.height,
         offsetX: (start.offsetX ?? 0) + size.dx, offsetY: (start.offsetY ?? 0) + size.dy } });
       else commitMove();
+      relayoutSpelling(editor);
     }
+    document.body.classList.remove('picture-gesture');
     host.ended();
   };
 
