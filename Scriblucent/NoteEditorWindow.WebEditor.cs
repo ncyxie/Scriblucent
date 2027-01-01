@@ -340,7 +340,7 @@ public partial class NoteEditorWindow
             ["lastBulletStyle"] = WebListStyle(_lastBulletStyle),
             ["lastNumberStyle"] = WebListStyle(_lastNumberStyle),
             ["lineSpacingMultiplier"] = _lineSpacingMultiplier,
-            ["fontLines"] = WebEditorLook.FontLines(Controls.FontFamilyChoices.Preferred.Append(GetPrimaryFontFamily(_editorFontFamily.Source))),
+            ["fontLines"] = WebEditorLook.FontLines(Controls.FontFamilyChoices.Preferred.Append(GetPrimaryFontFamily(_editorFontFamily.Source)).Concat(WebEditorLook.HeadingFontFamilies())),
             ["indentSpaceCount"] = ResolveEditorIndentSpaceCount(),
             ["autoFormat"] = AppSettingsService.Load().AutoFormatLists,
             ["spellCheck"] = _isSpellCheckEnabled,

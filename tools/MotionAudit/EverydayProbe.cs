@@ -304,6 +304,8 @@ internal static partial class Program
                 Check(rtf.Contains("Georgia") && rtf.Contains(@"\fs42\i") && rtf.Contains(@"\ul "), "RTF uses the heading preferences");
                 var heading = (Paragraph)ScribDocFlowBuilder.Build(doc, new FontFamily("Calibri"), 16).Blocks.ElementAt(2);
                 Check(heading.FontFamily.Source == "Georgia" && heading.FontSize == 28 && heading.FontStyle == FontStyles.Italic, "native previews use the custom heading");
+                var readLines = WebEditorLook.ForReading(main, Colors.White, note.Document)["fontLines"]!.AsObject();
+                Check(readLines["Georgia"] is not null, "read-only note panels receive line metrics for custom heading fonts");
                 Press(Key.Escape, 700); Check(!panel.IsVisible, "closing the panel");
                 var other = vm.Notes.Items.Single(n => n.Title == "Reading list");
                 other.Document.FontSize = 12;

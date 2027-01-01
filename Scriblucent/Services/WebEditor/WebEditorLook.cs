@@ -28,6 +28,9 @@ internal static class WebEditorLook
         return styles;
     }
 
+    internal static IEnumerable<string> HeadingFontFamilies() =>
+        AppSettingsService.Load().HeadingStyles.Values.Select(style => style.FontFamily).OfType<string>();
+
     internal static string Css(Color color) => color.A == 255
         ? $"#{color.R:X2}{color.G:X2}{color.B:X2}"
         : $"rgba({color.R}, {color.G}, {color.B}, {(color.A / 255.0).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)})";
@@ -70,7 +73,7 @@ internal static class WebEditorLook
             ["fontFamily"] = name,
             ["headingStyles"] = HeadingStyles(),
             ["fontSize"] = NoteEditorWindow.NormalizeEditorFontSize(note.FontSize > 0 ? note.FontSize : settings.PreferredFontSize),
-            ["fontLines"] = FontLines([name]),
+            ["fontLines"] = FontLines(HeadingFontFamilies().Prepend(name)),
             ["lineSpacing"] = font.LineSpacing,
             ["lineSpacingMultiplier"] = NoteEditorWindow.NormalizeLineSpacingMultiplier(note.LineSpacing ?? settings.PreferredLineSpacing),
             ["indentSize"] = NoteEditorWindow.NormalizeIndentSize(note.IndentSize ?? settings.PreferredIndentSize),
