@@ -252,4 +252,47 @@ describe('file and callout data', () => {
     e.commands.undo();
     expect(e.state.doc.firstChild!.type.name).toBe('callout');
   });
+  it('uses styled section style rows that clear custom font size and close the menu', () => {
+    const sized = { type: 'toggle', attrs: { blockId: id, level: 2 }, content: [
+      { type: 'toggleTitle', content: [{ type: 'text', text: 'Title', marks: [{ type: 'textStyle', attrs: { fontSize: '28px', color: '#2266cc' } }] }] },
+      { type: 'toggleBody', content: [p(t('Inside'))] },
+    ] };
+    const e = makeEditor(doc(sized));
+    const trigger = e.view.dom.querySelector<HTMLButtonElement>('.note-toggle > .structural-menu-trigger')!;
+    trigger.click();
+    const menu = e.view.dom.parentElement!.querySelector<HTMLElement>('.toggle-menu:not([hidden])')!;
+    expect(menu.querySelector('select')).toBeNull();
+    expect(menu.querySelector<HTMLElement>('[data-section-level="2"]')?.classList.contains('active')).toBe(true);
+    menu.querySelector<HTMLButtonElement>('[data-section-level="1"]')!.click();
+    expect(e.state.doc.firstChild!.attrs.level).toBe(1);
+    const style = e.state.doc.firstChild!.firstChild!.firstChild!.marks.find(m => m.type.name === 'textStyle');
+    expect(style?.attrs.fontSize).toBeNull();
+    expect(style?.attrs.color).toBe('#2266cc');
+    expect(menu.hidden).toBe(true);
+  });
+  it('passes the current callout color to the picker and closes the callout menu on emoji Enter', () => {
+    const calls: Record<string, unknown>[] = [];
+    onNoteAction(message => { if (message.action === 'calloutStyle') calls.push(message); });
+    try {
+      const e = makeEditor(doc({ type: 'callout', attrs: { kind: 'tip', tint: '#33AA77' }, content: [p(t('Body'))] }));
+      const open = () => {
+        e.view.dom.querySelector<HTMLElement>('.note-callout-icon')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+        return e.view.dom.parentElement!.querySelector<HTMLElement>('.note-callout-menu')!;
+      };
+      const menu1 = open();
+      const buttons1 = [...menu1.querySelectorAll<HTMLButtonElement>('button.slash-item')];
+      buttons1.find(b => b.textContent === 'Background color')!.click();
+      expect(calls.at(-1)).toMatchObject({ attribute: 'tint', color: '#33AA77' });
+      const menu2 = open();
+      const buttons2 = [...menu2.querySelectorAll<HTMLButtonElement>('button.slash-item')];
+      buttons2.find(b => b.textContent === 'Title color')!.click();
+      expect(calls.at(-1)).toMatchObject({ attribute: 'titleColor', color: '#00AFAC' });
+      const menu3 = open();
+      const emoji = menu3.querySelector<HTMLInputElement>('.callout-emoji')!;
+      emoji.value = '🔥';
+      emoji.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      expect(e.state.doc.firstChild!.attrs.icon).toBe('🔥');
+      expect(e.view.dom.parentElement!.querySelector('.note-callout-menu')).toBeNull();
+    } finally { onNoteAction(() => {}); }
+  });
 });

@@ -43,6 +43,12 @@ const Fallback: Record<CalloutKind, string> = {
   warning: 'Warning', failure: 'Failure', danger: 'Danger', bug: 'Bug', example: 'Example', quote: 'Quote',
 };
 
+const KindColors: Record<CalloutKind, string> = {
+  note: '#448AFF', abstract: '#00AFAC', info: '#086DDD', todo: '#086DDD', tip: '#00AFAC',
+  success: '#08A046', question: '#E67600', warning: '#E67600', failure: '#E1343C',
+  danger: '#E1343C', bug: '#E1343C', example: '#7852EE', quote: '#8C8C8C',
+};
+
 export const kindLabel = (kind: CalloutKind) => noteOptions.menuStrings?.[`callout_${kind}`] ?? Fallback[kind];
 
 function icon(kind: CalloutKind): SVGElement {
@@ -264,11 +270,19 @@ class CalloutView implements NodeView {
       menu.append(row);
     }
     const emoji = document.createElement('input'); emoji.className = 'callout-emoji'; emoji.placeholder = noteOptions.menuStrings?.emoji ?? 'Emoji icon'; emoji.value = this.node.attrs.icon ?? ''; emoji.maxLength = 32;
-    emoji.addEventListener('change', () => this.setAttrs({ icon: emoji.value.trim() || null, iconSrc: null })); menu.append(emoji);
+    const applyEmoji = () => this.setAttrs({ icon: emoji.value.trim() || null, iconSrc: null });
+    emoji.addEventListener('change', applyEmoji);
+    emoji.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); applyEmoji(); this.closeMenu(); this.iconButton.focus(); } });
+    menu.append(emoji);
     for (const [key, fallback, attribute] of [['calloutImage', 'Choose an image icon', 'iconSrc'], ['calloutTint', 'Background color', 'tint'], ['calloutTitleColor', 'Title color', 'titleColor']]) {
       const row = document.createElement('button'); row.type = 'button'; row.className = 'slash-item'; row.textContent = noteOptions.menuStrings?.[key] ?? fallback;
       row.onmousedown = event => event.preventDefault();
-      row.onclick = () => { const pos = this.getPos(); this.closeMenu(); if (pos !== undefined) noteAction('calloutStyle', { pos, attribute }); }; menu.append(row);
+      row.onclick = () => {
+        const pos = this.getPos();
+        const color = attribute === 'tint' || attribute === 'titleColor' ? (this.node.attrs[attribute] ?? KindColors[current]) : undefined;
+        this.closeMenu();
+        if (pos !== undefined) noteAction('calloutStyle', color ? { pos, attribute, color } : { pos, attribute });
+      }; menu.append(row);
     }
     const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'slash-item'; reset.textContent = noteOptions.menuStrings?.resetStyle ?? 'Reset appearance';
     reset.onmousedown = e => e.preventDefault();

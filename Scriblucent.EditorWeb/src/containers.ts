@@ -8,6 +8,7 @@ import { blockMenu, deleteBlockNode, menuSeparator } from './blockMenu';
 import { followToggleTitle } from './toggleLayout';
 import { createElement, ChevronRight } from 'lucide';
 import { resizedWidths } from './tables';
+import { hasEmptyFontSize, stripFontSize } from './styles';
 
 const label = (key: string, fallback: string) => noteOptions.menuStrings?.[key] ?? fallback;
 let layoutFrame = 0;
@@ -59,7 +60,7 @@ export const NoteToggle = Node.create({
     const disclosure = button('', () => setClosed(!dom.classList.contains('folded')));
     const chevron = createElement(ChevronRight); chevron.setAttribute('aria-hidden', 'true'); disclosure.append(chevron);
     disclosure.className = 'toggle-disclosure'; disclosure.contentEditable = 'false';
-    const actions = document.createElement('div'); actions.className = 'container-actions'; actions.contentEditable = 'false';
+    const actions = document.createElement('div'); actions.className = 'container-actions toggle-menu'; actions.contentEditable = 'false';
     const removeSection = button(label('unwrapSection', 'Remove section'), () => {
       const pos = getPos(); if (pos === undefined || !view.editable) return;
       const title = view.state.schema.nodes[node.attrs.level ? 'heading' : 'paragraph'].create({ ...node.firstChild!.attrs, blockId: node.attrs.blockId, ...(node.attrs.level ? { level: node.attrs.level } : {}) }, node.firstChild!.content);
@@ -71,11 +72,28 @@ export const NoteToggle = Node.create({
     });
     deleteSection.classList.add('menu-danger');
     deleteSection.dataset.sectionAction = 'delete';
-    actions.append(removeSection, menuSeparator(), deleteSection);
-    const select = document.createElement('select'); select.setAttribute('aria-label', label('sectionStyle', 'Section style'));
-    for (let i = 0; i <= 6; i++) { const option = document.createElement('option'); option.value = String(i); option.textContent = i ? `${label('heading1', 'Heading 1').replace(/1$/, '')}${i}` : label('text', 'Text'); select.append(option); }
-    select.addEventListener('change', () => { const pos = getPos(); if (pos !== undefined && view.editable) view.dispatch(view.state.tr.setNodeAttribute(pos, 'level', Number(select.value)).setMeta(FormattingStep, true)); });
-    actions.prepend(select); dom.append(disclosure, contentDOM, actions);
+    const styleButtons: HTMLButtonElement[] = [];
+    for (let i = 0; i <= 6; i++) {
+      const item = button(i ? label(`heading${i}`, `Heading ${i}`) : label('text', 'Text'), () => {
+        const pos = getPos(); if (pos === undefined || !view.editable) return;
+        const current = view.state.doc.nodeAt(pos); if (!current || current.type !== node.type) return;
+        const title = current.firstChild!;
+        const sized = stripFontSize(title.content);
+        const clearEmpty = hasEmptyFontSize(title);
+        if (current.attrs.level === i && sized === title.content && !clearEmpty) return;
+        const nextTitle = sized !== title.content || clearEmpty
+          ? title.type.create({ ...title.attrs, emptyMarks: null }, sized, title.marks) : title;
+        const nextToggle = current.type.create({ ...current.attrs, level: i }, Fragment.from([nextTitle, current.lastChild!]), current.marks);
+        view.dispatch(view.state.tr.replaceWith(pos, pos + current.nodeSize, nextToggle).setMeta(FormattingStep, true));
+      });
+      item.className = 'slash-item';
+      item.dataset.sectionLevel = String(i);
+      item.setAttribute('role', 'menuitemradio');
+      styleButtons.push(item);
+      actions.append(item);
+    }
+    actions.append(menuSeparator(), removeSection, menuSeparator(), deleteSection);
+    dom.append(disclosure, contentDOM, actions);
     const menu = blockMenu(dom, actions, view);
     const titleLayout = followToggleTitle(dom, contentDOM, disclosure);
     function setClosed(closed: boolean, moveCaret = true) {
@@ -90,11 +108,11 @@ export const NoteToggle = Node.create({
       if (changed) structuralLayout();
     }
     let previousKey = '';
-    const render = () => { dom.dataset.blockId = node.attrs.blockId ?? ''; dom.dataset.level = String(node.attrs.level); select.value = String(node.attrs.level); select.disabled = !view.editable; removeSection.disabled = !view.editable; deleteSection.disabled = !view.editable; removeSection.textContent = label('unwrapSection', 'Remove section'); deleteSection.textContent = label('deleteSection', 'Delete section'); select.setAttribute('aria-label', label('sectionStyle', 'Section style')); Array.from(select.options).forEach((option, i) => { option.textContent = i ? label(`heading${i}`, `Heading ${i}`) : label('text', 'Text'); }); const key = foldKey(node.attrs.blockId); if (previousKey !== key) { previousKey = key; setClosed(folded(node.attrs.blockId), false); } };
+    const render = () => { dom.dataset.blockId = node.attrs.blockId ?? ''; dom.dataset.level = String(node.attrs.level); removeSection.disabled = !view.editable; deleteSection.disabled = !view.editable; removeSection.textContent = label('unwrapSection', 'Remove section'); deleteSection.textContent = label('deleteSection', 'Delete section'); styleButtons.forEach((item, i) => { const active = node.attrs.level === i; item.textContent = i ? label(`heading${i}`, `Heading ${i}`) : label('text', 'Text'); item.disabled = !view.editable; item.classList.toggle('active', active); item.setAttribute('aria-checked', String(active)); }); const key = foldKey(node.attrs.blockId); if (previousKey !== key) { previousKey = key; setClosed(folded(node.attrs.blockId), false); } };
     dom.addEventListener('note-reveal', () => setClosed(false)); render();
     const optionsChanged = () => { render(); titleLayout.schedule(); };
     document.addEventListener('note-options', optionsChanged);
-    return { dom, contentDOM, update(next: PMNode) { if (next.type !== node.type) return false; const titleChanged = next.firstChild !== node.firstChild || next.attrs.level !== node.attrs.level; node = next; render(); if (titleChanged) titleLayout.schedule(); return true; },
+    return { dom, contentDOM, update(next: PMNode) { if (next.type !== node.type) return false; const levelChanged = next.attrs.level !== node.attrs.level; const titleChanged = next.firstChild !== node.firstChild || levelChanged; node = next; render(); if (titleChanged) titleLayout.schedule(); if (levelChanged) structuralLayout(); return true; },
       destroy() { titleLayout.destroy(); menu.destroy(); document.removeEventListener('note-options', optionsChanged); },
       stopEvent: (e: Event) => e.target instanceof globalThis.Node && !contentDOM.contains(e.target),
       ignoreMutation: (m: { type: string; target: globalThis.Node }) => m.type !== 'selection' && (m.target === dom || !contentDOM.contains(m.target)) };

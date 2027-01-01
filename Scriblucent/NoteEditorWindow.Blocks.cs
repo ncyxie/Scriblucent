@@ -206,6 +206,10 @@ public partial class NoteEditorWindow
                 else if (attribute is "tint" or "titleColor")
                 {
                     var picker = new ColorPickerDialog { Owner = GetDialogOwnerWindow() };
+                    if (ScribDoc.Text(message["color"]) is { Length: 7 } hex && hex[0] == '#'
+                        && hex.AsSpan(1).IndexOfAnyExcept("0123456789abcdefABCDEF") < 0
+                        && System.Windows.Media.ColorConverter.ConvertFromString(hex) is System.Windows.Media.Color initial)
+                        picker.InitialColor = initial;
                     if (picker.ShowDialog() != true || picker.SelectedColor is not { } color) return;
                     value = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
                 }
