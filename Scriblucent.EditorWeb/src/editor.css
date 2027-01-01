@@ -550,7 +550,7 @@ body.read-only::before {
   align-items: center;
   gap: 0.4em;
   margin-bottom: 0.2em;
-  color: rgb(var(--callout));
+  color: var(--callout-title, rgb(var(--callout)));
   font-weight: 600;
   user-select: none;
 }
@@ -563,7 +563,7 @@ body.read-only::before {
   cursor: pointer;
 }
 .read-only .note-callout-icon { pointer-events: none; }
-.note-callout-icon:hover { background: rgba(var(--callout), 0.16); }
+.note-callout-icon:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
 .note-callout-icon svg, .note-callout-swatch svg { width: 1.05em; height: 1.05em; }
 .note-callout-heading {
   all: unset;
@@ -572,7 +572,7 @@ body.read-only::before {
   font: inherit;
   color: inherit;
 }
-.note-callout-heading::placeholder { color: rgb(var(--callout)); opacity: 1; }
+.note-callout-heading::placeholder { color: inherit; opacity: 1; }
 .note-callout-body > :first-child { margin-top: 0; }
 .note-callout-body > :last-child { margin-bottom: 0; }
 /* Nothing written in it: only its title, until the caret or the title's own field is in it. */

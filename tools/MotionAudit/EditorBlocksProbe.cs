@@ -151,6 +151,21 @@ internal static partial class Program
             Require(Js("!document.querySelector('.note-callout-menu')") == "true", "The callout menu stayed in the DOM after its close animation.");
             Pass("the callout menu closes smoothly after choosing an entry and removes itself");
 
+            // Title color tints the callout icon, title text, and untitled placeholder alike.
+            var tipPos = int.Parse(Js("(()=>{const e=scriblucent.editor();const c=document.querySelectorAll('.note-callout')[1];return e.view.posAtDOM(c,0)-1})()"));
+            var beforeTitleColor = Js("(()=>{const c=document.querySelectorAll('.note-callout')[1];return [getComputedStyle(c.querySelector('.note-callout-icon')).color,getComputedStyle(c.querySelector('.note-callout-heading')).color,getComputedStyle(c.querySelector('.note-callout-heading'),'::placeholder').color].join('|')})()");
+            editor.WebEditor!.Command(EditorCommand.CalloutStyle, new JsonObject { ["pos"] = tipPos, ["attribute"] = "titleColor", ["value"] = "#E1343C" });
+            Pump(200);
+            var afterTitleColor = Js("(()=>{const c=document.querySelectorAll('.note-callout')[1];return [getComputedStyle(c.querySelector('.note-callout-icon')).color,getComputedStyle(c.querySelector('.note-callout-heading')).color,getComputedStyle(c.querySelector('.note-callout-heading'),'::placeholder').color].join('|')})()");
+            Require(afterTitleColor != beforeTitleColor, $"Setting titleColor on an untitled callout did not change its computed colors: {beforeTitleColor} -> {afterTitleColor}");
+            var parts = JsonNode.Parse(afterTitleColor)!.GetValue<string>().Split('|');
+            Require(parts.Length == 3 && parts[0] == parts[1] && parts[1] == parts[2], $"Callout icon, heading, and placeholder colors diverged after titleColor: {afterTitleColor}");
+            editor.WebEditor!.Command(EditorCommand.CalloutStyle, new JsonObject { ["pos"] = tipPos, ["attribute"] = "titleColor", ["value"] = null });
+            Pump(150);
+            var resetTitleColor = Js("(()=>{const c=document.querySelectorAll('.note-callout')[1];return [getComputedStyle(c.querySelector('.note-callout-icon')).color,getComputedStyle(c.querySelector('.note-callout-heading')).color,getComputedStyle(c.querySelector('.note-callout-heading'),'::placeholder').color].join('|')})()");
+            Require(resetTitleColor == beforeTitleColor, $"Resetting titleColor did not restore the kind's title color: {resetTitleColor} vs {beforeTitleColor}");
+            Pass("callout titleColor tints icon, title, and placeholder together and resets cleanly");
+
             // Near the note area's bottom edge the menus still open whole, inside it.
             const string Inside = "(s=>{const m=document.querySelector(s);if(!m||m.hidden)return 'missing';const b=m.getBoundingClientRect();return b.top>=0&&b.bottom<=document.documentElement.clientHeight&&b.left>=0&&b.right<=document.documentElement.clientWidth?'inside':`${b.top},${b.bottom} of ${document.documentElement.clientHeight}`})";
             window.Height = 560; Pump(600);

@@ -164,6 +164,7 @@ export function wrapInCallout(tr: Transaction, kind: CalloutKind = 'note'): bool
 class CalloutView implements NodeView {
   dom: HTMLElement;
   contentDOM: HTMLElement;
+  private readonly header: HTMLElement;
   private readonly iconButton: HTMLButtonElement;
   private readonly titleInput: HTMLInputElement;
   private menu: HTMLElement | null = null;
@@ -173,6 +174,7 @@ class CalloutView implements NodeView {
     this.dom = document.createElement('div');
     this.dom.className = 'note-callout';
     const header = document.createElement('div');
+    this.header = header;
     header.className = 'note-callout-title';
     header.contentEditable = 'false';
     this.iconButton = document.createElement('button');
@@ -206,7 +208,8 @@ class CalloutView implements NodeView {
     this.dom.dataset.blockId = this.node.attrs.blockId ?? '';
     this.dom.classList.toggle('without-words', isEmptyCallout(this.node));
     this.dom.style.background = this.node.attrs.tint ? `color-mix(in srgb,${this.node.attrs.tint} 13%,transparent)` : '';
-    this.titleInput.style.color = this.node.attrs.titleColor ? `color-mix(in srgb,${this.node.attrs.titleColor} 75%,var(--foreground))` : '';
+    if (this.node.attrs.titleColor) this.header.style.setProperty('--callout-title', `color-mix(in srgb,${this.node.attrs.titleColor} 85%,var(--foreground))`);
+    else this.header.style.removeProperty('--callout-title');
     const signature = JSON.stringify([kind, this.node.attrs.icon, this.node.attrs.iconSrc]);
     if (this.iconSignature !== signature) {
       this.iconSignature = signature;

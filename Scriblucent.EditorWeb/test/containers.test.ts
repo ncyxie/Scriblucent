@@ -211,8 +211,14 @@ describe('file and callout data', () => {
     e.commands.undo(); e.commands.setTextSelection(1); expect([...bare.classList]).toEqual(['note-callout', 'without-words']);
   });
   it('keeps custom callout appearance through serialization', () => {
-    const e = makeEditor(doc({ type: 'callout', attrs: { kind: 'note', title: 'Title', icon: '★', tint: '#8866ee', titleColor: '#7766dd' }, content: [p(t('Body'))] }));
+    const e = makeEditor(doc(
+      { type: 'callout', attrs: { kind: 'note', title: 'Title', icon: '★', tint: '#8866ee', titleColor: '#7766dd' }, content: [p(t('Body'))] },
+      { type: 'callout', attrs: { kind: 'tip', titleColor: '#e1343c' }, content: [p(t('Placeholder title'))] }
+    ));
     expect(e.view.dom.querySelector('.note-callout-icon')?.textContent).toBe('★');
+    const headers = e.view.dom.querySelectorAll<HTMLElement>('.note-callout-title');
+    expect(headers[0].style.getPropertyValue('--callout-title')).toContain('#7766dd');
+    expect(headers[1].style.getPropertyValue('--callout-title')).toContain('#e1343c');
     expect(() => validatedDocument(e.schema, e.getJSON())).not.toThrow(); expect(e.getJSON().content![0].attrs!.tint).toBe('#8866ee');
   });
   it('rejects CSS injection in custom tints', () => {
