@@ -196,3 +196,24 @@ jobs:
           else { $arguments += '--latest' }
           & gh @arguments
           if ($LASTEXITCODE -ne 0) { throw 'Release publication failed. Existing releases will not be replaced.' }
+
+  winget:
+    needs: [prepare, release]
+    if: github.event_name == 'push' || inputs.publish
+    runs-on: windows-2025
+    timeout-minutes: 15
+    # Never fail an already-published GitHub release if WinGet automation has a transient issue.
+    continue-on-error: true
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      - name: Submit updated manifest to WinGet
+        if: env.WINGET_TOKEN != ''
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        with:
+          identifier: ncyxie.Scriblucent
+          version: ${{ needs.prepare.outputs.version }}
+          release-tag: ${{ needs.prepare.outputs.tag }}
+          release-notes-url: https://github.com/ncyxie/Scriblucent/releases/tag/${{ needs.prepare.outputs.tag }}
+          installers-regex: '^Scriblucent-.*-win-(x64|arm64)-Setup\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}
