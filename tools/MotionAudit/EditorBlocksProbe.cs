@@ -72,6 +72,27 @@ internal static partial class Program
             Require(Js("getComputedStyle(document.querySelector('.katex')).fontFamily.includes('KaTeX')") == "true", "KaTeX's fonts did not load.");
             Pass("headings 4-6, callouts and KaTeX formulas open in the editor");
 
+            // Switching an existing heading to another heading level updates its rendered tag and font size,
+            // and applying a heading overrides any custom inline font size on its text.
+            Js("scriblucent.editor().commands.setTextSelection(2)");
+            var h1Size = double.Parse(Js("parseFloat(getComputedStyle(document.querySelector('.note-surface').firstElementChild).fontSize)"), System.Globalization.CultureInfo.InvariantCulture);
+            editor.WebEditor!.Command(EditorCommand.SetBlockType, new JsonObject { ["value"] = "heading3" });
+            Pump(200);
+            var afterH3 = Js("(()=>{const el=document.querySelector('.note-surface').firstElementChild;return el.tagName+'|'+parseFloat(getComputedStyle(el).fontSize)})()");
+            var h3Parts = JsonNode.Parse(afterH3)!.GetValue<string>().Split('|');
+            Require(h3Parts[0] == "H3" && double.Parse(h3Parts[1], System.Globalization.CultureInfo.InvariantCulture) < h1Size - 1,
+                $"Switching Heading 1 to Heading 3 did not update the rendered heading: {afterH3} (was H1 {h1Size}px)");
+            Js("scriblucent.editor().commands.setTextSelection({from:1,to:12})");
+            editor.WebEditor!.Command(EditorCommand.FontSize, new JsonObject { ["value"] = 36 });
+            Pump(150);
+            editor.WebEditor!.Command(EditorCommand.SetBlockType, new JsonObject { ["value"] = "heading1" });
+            Pump(200);
+            var afterCustomToH1 = Js("(()=>{const el=document.querySelector('.note-surface').firstElementChild;const span=el.querySelector('span[style*=\"font-size\"]');return [el.tagName,span?span.style.fontSize:'',parseFloat(getComputedStyle(el).fontSize)].join('|')})()");
+            var h1Parts = JsonNode.Parse(afterCustomToH1)!.GetValue<string>().Split('|');
+            Require(h1Parts[0] == "H1" && h1Parts[1] == "" && Math.Abs(double.Parse(h1Parts[2], System.Globalization.CultureInfo.InvariantCulture) - h1Size) < 0.5,
+                $"Applying Heading 1 did not override custom inline font size: {afterCustomToH1} (expected H1 {h1Size}px)");
+            Pass("switching between heading levels updates the rendered heading tag and size and overrides custom font size");
+
             // A formula typed as $...$ and one edited in place.
             Js("(()=>{const e=scriblucent.editor();e.commands.focus('end');for(const ch of '$a^2$'){const v=e.view,{from,to}=v.state.selection;if(!v.someProp('handleTextInput',f=>f(v,from,to,ch,()=>v.state.tr.insertText(ch,from,to))))v.dispatch(v.state.tr.insertText(ch,from,to));}})()");
             Pump(300);

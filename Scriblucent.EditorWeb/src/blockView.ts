@@ -5,18 +5,19 @@ import { lineFont } from './lineFont';
 import { fontLineVariable } from './options';
 
 type Attributes = Record<string, string>;
+type RenderedSpec = { tag: string; attributes: Attributes };
 
-function renderedAttributes(node: PMNode): Attributes | null {
+function renderedSpec(node: PMNode): RenderedSpec | null {
   const spec = node.type.spec.toDOM?.(node) as DOMOutputSpec | undefined;
-  if (!Array.isArray(spec)) return null;
+  if (!Array.isArray(spec) || typeof spec[0] !== 'string') return null;
   const second = spec[1];
-  if (second === 0 || second === undefined) return {};
+  if (second === 0 || second === undefined) return { tag: spec[0], attributes: {} };
   if (typeof second !== 'object' || second === null || Array.isArray(second) || (second as { nodeType?: number }).nodeType !== undefined) return null;
   const attributes: Attributes = {};
   for (const [name, value] of Object.entries(second as Record<string, unknown>)) {
     if (value !== null && value !== undefined) attributes[name] = String(value);
   }
-  return attributes;
+  return { tag: spec[0], attributes };
 }
 
 /** Extra presentation a view adds to its element (CSS variables the schema cannot express). */
@@ -44,13 +45,13 @@ export function patchingView(decorate?: Decorate): NodeViewRenderer {
       update(next: PMNode) {
         if (next.type !== node.type) return false;
         if (next.attrs !== node.attrs) {
-          const attributes = renderedAttributes(next);
-          if (!attributes) return false;
-          applied ??= renderedAttributes(node) ?? {};
+          const rendered = renderedSpec(next);
+          if (!rendered || rendered.tag.toLowerCase() !== element.tagName.toLowerCase()) return false;
+          applied ??= renderedSpec(node)?.attributes ?? {};
           // Only the attributes this view set: decorations may have added others.
-          for (const name of Object.keys(applied)) if (!(name in attributes)) element.removeAttribute(name);
-          for (const [name, value] of Object.entries(attributes)) if (applied[name] !== value) element.setAttribute(name, value);
-          applied = attributes;
+          for (const name of Object.keys(applied)) if (!(name in rendered.attributes)) element.removeAttribute(name);
+          for (const [name, value] of Object.entries(rendered.attributes)) if (applied[name] !== value) element.setAttribute(name, value);
+          applied = rendered.attributes;
         }
         node = next;
         decorate?.(node, element);

@@ -1,5 +1,5 @@
 import { Extension, type Editor } from '@tiptap/core';
-import { Fragment, type Node as PMNode, type Schema } from '@tiptap/pm/model';
+import { Fragment, type Mark, type Node as PMNode, type Schema } from '@tiptap/pm/model';
 import { Plugin, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { findWrapping, liftTarget } from '@tiptap/pm/transform';
 import { markAutoFormat } from './lists';
@@ -54,6 +54,38 @@ export function blockTypeOf(state: EditorState, limit = 5000): BlockType | null 
   return found ?? null;
 }
 
+/** Drops explicit inline fontSize overrides so a heading's own scale takes effect while keeping color, font family, etc. */
+function withoutFontSize(marks: readonly Mark[]): readonly Mark[] {
+  let changed = false;
+  const next: Mark[] = [];
+  for (const mark of marks) {
+    if (mark.type.name === 'textStyle' && mark.attrs.fontSize != null) {
+      changed = true;
+      const attrs = { ...mark.attrs, fontSize: null };
+      if (Object.values(attrs).some(v => v != null)) next.push(mark.type.create(attrs));
+    } else {
+      next.push(mark);
+    }
+  }
+  return changed ? next : marks;
+}
+
+function stripFontSize(content: Fragment): Fragment {
+  let changed = false;
+  const children: PMNode[] = [];
+  content.forEach(child => {
+    const marks = withoutFontSize(child.marks);
+    if (marks !== child.marks) { changed = true; children.push(child.mark(marks)); }
+    else children.push(child);
+  });
+  return changed ? Fragment.fromArray(children) : content;
+}
+
+function hasEmptyFontSize(node: PMNode): boolean {
+  const empty = node.attrs.emptyMarks;
+  return Array.isArray(empty) && empty.some((m: { type?: string; attrs?: { fontSize?: unknown } }) => m.type === 'textStyle' && m.attrs?.fontSize != null);
+}
+
 /** A text block's content as another kind of text block: a code block holds plain text only. */
 function convert(schema: Schema, node: PMNode, target: BlockType): PMNode {
   const keep = { blockId: node.attrs.blockId ?? null, lineHeight: node.attrs.lineHeight ?? null, indent: node.attrs.indent ?? null, textAlign: node.attrs.textAlign ?? null };
@@ -75,8 +107,9 @@ function convert(schema: Schema, node: PMNode, target: BlockType): PMNode {
   }
   if (target.startsWith('heading')) {
     const level = Number(target.slice(-1));
-    if (node.type.name === 'heading' && node.attrs.level === level) return node;
-    return schema.nodes.heading.create({ ...keep, level }, content, node.marks);
+    const sized = stripFontSize(content);
+    if (node.type.name === 'heading' && node.attrs.level === level && sized === content && !hasEmptyFontSize(node)) return node;
+    return schema.nodes.heading.create({ ...keep, level }, sized, node.marks);
   }
   if (node.type.name === 'paragraph') return node;
   return schema.nodes.paragraph.create(keep, content, node.marks);
@@ -100,7 +133,14 @@ export function applyBlockType(tr: Transaction, type: BlockType): boolean {
       let next = child;
       if (pos < to && pos + child.nodeSize > from) {
         if (child.type.name === 'toggleTitle') {
-          if (type.startsWith('heading') || type === 'paragraph') { attrs = { ...node.attrs, level: type === 'paragraph' ? 0 : Number(type.slice(-1)) }; changed ||= attrs.level !== node.attrs.level; }
+          if (type.startsWith('heading') || type === 'paragraph') {
+            attrs = { ...node.attrs, level: type === 'paragraph' ? 0 : Number(type.slice(-1)) };
+            changed ||= attrs.level !== node.attrs.level;
+            if (type.startsWith('heading')) {
+              const sized = stripFontSize(child.content);
+              if (sized !== child.content || hasEmptyFontSize(child)) next = child.type.create({ ...child.attrs, emptyMarks: null }, sized, child.marks);
+            }
+          }
         }
         else if (child.isTextblock) next = type === 'quote' && child.type.name !== 'codeBlock' ? child : convert(schema, child, textType);
         else if (!child.isLeaf) next = rebuild(child, pos + 1);

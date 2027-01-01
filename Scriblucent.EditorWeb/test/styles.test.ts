@@ -30,6 +30,45 @@ describe('named styles', () => {
     expect(new Set(shape(editor))).toEqual(new Set(['paragraph']));
   });
 
+  it('replaces the rendered heading element when switching between heading levels', () => {
+    const editor = makeEditor(doc(p(t('Title'))));
+    editor.commands.setTextSelection(2);
+    runStyleEdit(editor, tr => applyBlockType(tr, 'heading1'));
+    expect(editor.view.dom.firstElementChild?.tagName).toBe('H1');
+    runStyleEdit(editor, tr => applyBlockType(tr, 'heading2'));
+    expect(shape(editor)).toEqual(['h2']);
+    expect(editor.view.dom.firstElementChild?.tagName).toBe('H2');
+    runStyleEdit(editor, tr => applyBlockType(tr, 'heading4'));
+    expect(shape(editor)).toEqual(['h4']);
+    expect(editor.view.dom.firstElementChild?.tagName).toBe('H4');
+    editor.commands.undo();
+    expect(editor.view.dom.firstElementChild?.tagName).toBe('H2');
+  });
+
+  it('clears custom inline font size when applying a heading while keeping other text styling', () => {
+    const editor = makeEditor(doc(
+      p({ type: 'text', text: 'Sized', marks: [{ type: 'textStyle', attrs: { fontSize: '28px', color: '#cc0000', fontFamily: 'Georgia' } }, { type: 'italic' }] }),
+      p(t('Plain body')),
+    ));
+    editor.commands.setTextSelection(2);
+    runStyleEdit(editor, tr => applyBlockType(tr, 'heading2'));
+    expect(editor.view.dom.firstElementChild?.tagName).toBe('H2');
+    const run = editor.state.doc.firstChild!.firstChild!;
+    const style = run.marks.find(m => m.type.name === 'textStyle');
+    expect(style?.attrs.fontSize).toBeNull();
+    expect(style?.attrs.color).toBe('#cc0000');
+    expect(style?.attrs.fontFamily).toBe('Georgia');
+    expect(run.marks.some(m => m.type.name === 'italic')).toBe(true);
+    // Applying a heading to text whose only textStyle attribute is fontSize removes the empty textStyle mark.
+    editor.commands.setTextSelection({ from: 1, to: 6 });
+    editor.commands.unsetColor();
+    editor.commands.unsetFontFamily();
+    editor.commands.setFontSize('32px');
+    runStyleEdit(editor, tr => applyBlockType(tr, 'heading3'));
+    expect(editor.view.dom.firstElementChild?.tagName).toBe('H3');
+    expect(editor.state.doc.firstChild!.firstChild!.marks.some(m => m.type.name === 'textStyle')).toBe(false);
+  });
+
   it('wraps in a quote and takes it out again', () => {
     const editor = makeEditor(doc(p(t('said')), p(t('after'))));
     editor.commands.setTextSelection(2);
