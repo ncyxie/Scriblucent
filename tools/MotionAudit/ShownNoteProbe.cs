@@ -97,7 +97,8 @@ internal static partial class Program
 
             // Only a part.
             Click("document.querySelector('.embed-title')", press: false); Click("document.querySelector('.note-embed .structural-menu-trigger')"); Shot("parts");
-            Check(Read("[...document.querySelectorAll('.embed-parts button')].map(b=>b.textContent).join('|')").EndsWith("|Water|Particles", StringComparison.Ordinal), "its headings are there to choose from");
+            Check(Read("[...document.querySelectorAll('.embed-parts button:not([data-embed-action])')].map(b=>b.textContent).join('|')").EndsWith("|Water|Particles", StringComparison.Ordinal)
+                && Js("!!document.querySelector('.embed-parts [data-embed-action=\"delete\"]')") == "true", "its headings and Delete action are there to choose from");
             Click("document.querySelectorAll('.embed-parts button')[1]"); Until(() => Said() is { Length: > 0 } said && !said.Contains("Diffusion"), "The part was not shown: " + Said()); Js("document.activeElement.blur()"); Shot("part");
             Check(Said().StartsWith("WaterOsmosis is water", StringComparison.Ordinal), "only the part under it is shown: " + Said());
 
