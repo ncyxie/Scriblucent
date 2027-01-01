@@ -144,7 +144,12 @@ internal static partial class Program
             Require(settled == "\"false|1|none\"", "The callout menu did not settle after its arrival: " + settled);
             Pass("the callout menu arrives with the app's popup motion (fade, rise, grow) and settles");
             NoteMotionNative.Capture(new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top), Path.Combine(_output, $"editor-blocks-menu-{theme.ToLowerInvariant()}.png"));
-            Js("document.body.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}))");
+            var closing = Js("(()=>{const row=document.querySelector('.note-callout-menu [data-callout=\"info\"]');row.click();const m=document.querySelector('.note-callout-menu');if(!m)return 'removed-immediately';const s=getComputedStyle(m);return [m.classList.contains('menu-closing'),s.animationName].join('|')})()");
+            Require(closing.Contains("true|") && closing.Contains("note-menu-close-fade") && closing.Contains("note-menu-close-fall"),
+                "Choosing a callout menu entry did not play the menu close animation: " + closing);
+            Pump(240);
+            Require(Js("!document.querySelector('.note-callout-menu')") == "true", "The callout menu stayed in the DOM after its close animation.");
+            Pass("the callout menu closes smoothly after choosing an entry and removes itself");
 
             // Near the note area's bottom edge the menus still open whole, inside it.
             const string Inside = "(s=>{const m=document.querySelector(s);if(!m||m.hidden)return 'missing';const b=m.getBoundingClientRect();return b.top>=0&&b.bottom<=document.documentElement.clientHeight&&b.left>=0&&b.right<=document.documentElement.clientWidth?'inside':`${b.top},${b.bottom} of ${document.documentElement.clientHeight}`})";

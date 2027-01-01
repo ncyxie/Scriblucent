@@ -235,12 +235,12 @@ describe('file and callout data', () => {
       e.view.dom.querySelector<HTMLElement>('.note-callout-icon')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
       return e.view.dom.parentElement!.querySelector<HTMLElement>('.note-callout-menu')!;
     };
-    open().querySelector<HTMLElement>('[data-callout-action="unwrap"]')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    open().querySelector<HTMLElement>('[data-callout-action="unwrap"]')!.click();
     expect(e.state.doc.firstChild!.type.name).toBe('paragraph');
     expect(e.state.doc.firstChild!.textContent).toBe('Body text');
     e.commands.undo();
     expect(e.state.doc.firstChild!.type.name).toBe('callout');
-    open().querySelector<HTMLElement>('[data-callout-action="delete"]')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    open().querySelector<HTMLElement>('[data-callout-action="delete"]')!.click();
     expect(e.state.doc.childCount).toBe(1);
     expect(e.state.doc.firstChild!.textContent).toBe('After');
     e.commands.undo();

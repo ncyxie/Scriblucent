@@ -83,7 +83,7 @@ describe('callouts', () => {
     box.querySelector('.note-callout-icon')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     const rows = document.querySelectorAll<HTMLElement>('.note-callout-menu [data-callout]');
     expect(rows.length).toBe(13);
-    [...rows].find(row => row.dataset.callout === 'danger')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    [...rows].find(row => row.dataset.callout === 'danger')!.click();
     expect(editor.state.doc.firstChild!.attrs.kind).toBe('danger');
     const title = editor.view.dom.querySelector<HTMLInputElement>('.note-callout-heading')!;
     title.value = 'Hot';

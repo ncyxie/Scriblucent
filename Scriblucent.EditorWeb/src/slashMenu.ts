@@ -6,7 +6,7 @@ import { applyList } from './lists';
 import { noteOptions } from './options';
 import { FormattingStep } from './paragraphs';
 import { applyBlockType, type BlockType } from './styles';
-import { placeMenu } from './menuPlacement';
+import { cancelMenuClose, closeMenu, placeMenu } from './menuPlacement';
 import { wrapInCallout } from './callout';
 import { insertFormula } from './math';
 import { insertContainer } from './containers';
@@ -107,12 +107,21 @@ function choose(view: EditorView, state: SlashState, item: Item) {
 const renderedKey = new WeakMap<HTMLElement, string>();
 
 function render(menu: HTMLElement, view: EditorView, state: SlashState) {
-  if (!state.open) { menu.hidden = true; renderedKey.delete(menu); return; }
+  if (!state.open) {
+    renderedKey.delete(menu);
+    if (!menu.hidden && !menu.classList.contains('menu-closing')) closeMenu(menu, () => { menu.hidden = true; });
+    return;
+  }
   const items = matches(state.query);
-  if (!items.length) { menu.hidden = true; renderedKey.delete(menu); return; }
+  if (!items.length) {
+    renderedKey.delete(menu);
+    if (!menu.hidden && !menu.classList.contains('menu-closing')) closeMenu(menu, () => { menu.hidden = true; });
+    return;
+  }
   const active = ((state.index % items.length) + items.length) % items.length;
   const key = `${state.from}:${state.query}:${items.map(i => i.id).join(',')}`;
-  const opening = menu.hidden === true;
+  const opening = menu.hidden === true || menu.classList.contains('menu-closing');
+  cancelMenuClose(menu);
   if (renderedKey.get(menu) === key && !opening) {
     const rows = menu.querySelectorAll<HTMLElement>('.slash-item');
     rows.forEach((row, i) => {

@@ -2,7 +2,7 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { noteOptions } from './options';
-import { placeMenu } from './menuPlacement';
+import { cancelMenuClose, closeMenu, placeMenu } from './menuPlacement';
 import { FormattingStep } from './paragraphs';
 
 /** Menu separator matching native WPF MenuItem.SeparatorStyleKey. */
@@ -47,11 +47,22 @@ export function blockMenu(root: HTMLElement, menu: HTMLElement, view: EditorView
   menu.setAttribute('aria-label', trigger.title); root.append(trigger);
   const refreshLabel = () => { trigger.title = noteOptions.menuStrings?.blockOptions ?? 'Block options'; trigger.setAttribute('aria-label', trigger.title); menu.setAttribute('aria-label', trigger.title); };
   document.addEventListener('note-options', refreshLabel);
-  const close = () => { document.removeEventListener('mousedown', outside, true); document.removeEventListener('keydown', key); menu.classList.remove('menu-opening'); menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); if (menu.parentElement !== root) root.append(menu); };
+  const close = (immediate = false) => {
+    document.removeEventListener('mousedown', outside, true);
+    document.removeEventListener('keydown', key);
+    trigger.setAttribute('aria-expanded', 'false');
+    if (menu.hidden) return;
+    closeMenu(menu, () => {
+      menu.hidden = true;
+      if (root.isConnected && menu.parentElement !== root) root.append(menu);
+      else if (!root.isConnected) menu.remove();
+    }, immediate);
+  };
   menu.addEventListener('click', event => { if (event.target instanceof Element && event.target.closest('button')) { close(); view.focus(); } }, true);
   trigger.onmousedown = event => event.preventDefault();
   trigger.onclick = event => {
-    if (!menu.hidden) { close(); return; }
+    if (!menu.hidden && !menu.classList.contains('menu-closing')) { close(); return; }
+    cancelMenuClose(menu);
     view.dom.parentElement!.append(menu); menu.hidden = false; trigger.setAttribute('aria-expanded', 'true');
     document.addEventListener('mousedown', outside, true); document.addEventListener('keydown', key);
     placeMenu(menu, view.dom.parentElement!, trigger.getBoundingClientRect(), true);
@@ -60,5 +71,5 @@ export function blockMenu(root: HTMLElement, menu: HTMLElement, view: EditorView
   };
   const outside = (event: MouseEvent) => { if (!menu.hidden && !menu.contains(event.target as Node) && !trigger.contains(event.target as Node)) close(); };
   const key = (event: KeyboardEvent) => { if (!menu.hidden && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); trigger.focus(); } };
-  return { trigger, close, destroy() { document.removeEventListener('note-options', refreshLabel); document.removeEventListener('mousedown', outside, true); document.removeEventListener('keydown', key); menu.remove(); } };
+  return { trigger, close, destroy() { document.removeEventListener('note-options', refreshLabel); document.removeEventListener('mousedown', outside, true); document.removeEventListener('keydown', key); if (!menu.classList.contains('menu-closing')) menu.remove(); } };
 }

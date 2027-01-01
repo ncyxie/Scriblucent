@@ -14,6 +14,7 @@ import { noteOptions } from './options';
 
 const litMenus = new WeakSet<HTMLElement>();
 const activeMenus = new Set<() => void>();
+const closingMenus = new WeakMap<HTMLElement, () => void>();
 let globalClearWired = false;
 const MenuItemSelector = '.slash-item, :scope > button:not(:disabled), .column-tools button:not(:disabled)';
 
@@ -70,6 +71,7 @@ function attachMenuLight(menu: HTMLElement) {
 /** Places an absolutely positioned menu (a child of `host`) beside `anchor` (viewport coordinates).
  * With `opening`, it arrives as the app's popups do (openMenu). */
 export function placeMenu(menu: HTMLElement, host: HTMLElement, anchor: { left: number; top: number; bottom: number }, opening = false) {
+  cancelMenuClose(menu);
   attachMenuLight(menu);
   for (const item of menu.querySelectorAll<HTMLElement>('[data-light]')) delete item.dataset.light;
   const viewHeight = document.documentElement.clientHeight || window.innerHeight;
@@ -102,9 +104,53 @@ export function placeMenu(menu: HTMLElement, host: HTMLElement, anchor: { left: 
  * turned off it simply appears.
  */
 export function openMenu(menu: HTMLElement) {
+  cancelMenuClose(menu);
   menu.classList.remove('menu-opening');
   if (noteOptions.reducedMotion) return;
   void menu.offsetWidth;
   menu.classList.add('menu-opening');
   menu.onanimationend = event => { if (event.animationName === 'note-menu-rise') menu.classList.remove('menu-opening'); };
+}
+
+/** Cancels an in-flight menu close animation (e.g. when the menu is reopened before finishing). */
+export function cancelMenuClose(menu: HTMLElement) {
+  closingMenus.get(menu)?.();
+  closingMenus.delete(menu);
+  menu.classList.remove('menu-closing');
+}
+
+/**
+ * Dismisses an in-page menu with the mirror of its arrival motion (110 ms fade + 130 ms settle).
+ * Finishes synchronously when reduced motion is enabled, `immediate` is set, or no CSS animation applies.
+ */
+export function closeMenu(menu: HTMLElement, finish: () => void, immediate = false) {
+  cancelMenuClose(menu);
+  menu.classList.remove('menu-opening');
+  menu.onanimationend = null;
+  for (const item of menu.querySelectorAll<HTMLElement>('[data-light]')) delete item.dataset.light;
+  if (immediate || noteOptions.reducedMotion) { finish(); return; }
+  menu.classList.add('menu-closing');
+  const anim = typeof getComputedStyle === 'function' ? getComputedStyle(menu).animationName : 'none';
+  if (!anim || anim === 'none') {
+    menu.classList.remove('menu-closing');
+    finish();
+    return;
+  }
+  let done = false;
+  const cleanup = () => {
+    menu.removeEventListener('animationend', onEnd);
+    clearTimeout(timer);
+    closingMenus.delete(menu);
+    menu.classList.remove('menu-closing');
+  };
+  const complete = () => {
+    if (done) return;
+    done = true;
+    cleanup();
+    finish();
+  };
+  const onEnd = (event: AnimationEvent) => { if (event.animationName === 'note-menu-close-fall') complete(); };
+  const timer = window.setTimeout(complete, 170);
+  closingMenus.set(menu, () => { done = true; cleanup(); });
+  menu.addEventListener('animationend', onEnd);
 }

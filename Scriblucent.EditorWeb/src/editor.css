@@ -505,8 +505,14 @@ body.read-only::before {
 .slash-menu.menu-opening {
   animation: note-menu-fade 120ms cubic-bezier(0.61, 1, 0.88, 1) both, note-menu-rise 180ms cubic-bezier(0.37, 0, 0.63, 1) both;
 }
+.slash-menu.menu-closing {
+  pointer-events: none;
+  animation: note-menu-close-fade 110ms cubic-bezier(0.61, 1, 0.88, 1) both, note-menu-close-fall 130ms cubic-bezier(0.37, 0, 0.63, 1) both;
+}
 @keyframes note-menu-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes note-menu-rise { from { transform: translateY(6px) scale(0.96); } to { transform: none; } }
+@keyframes note-menu-close-fade { from { opacity: 1; } to { opacity: 0; } }
+@keyframes note-menu-close-fall { from { transform: none; } to { transform: translateY(4px) scale(0.97); } }
 /* What scrolls inside a note or a menu has the app's scrollbar: 6 px, rounded, 6 from the edge, in the theme's colours. */
 :is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block > .note-math-rendered, .note-math-inline.math-wide)::-webkit-scrollbar { width: 12px; height: 8px; }
 :is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block > .note-math-rendered, .note-math-inline.math-wide)::-webkit-scrollbar-track { background: transparent; }

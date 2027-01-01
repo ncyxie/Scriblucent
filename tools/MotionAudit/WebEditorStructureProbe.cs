@@ -109,7 +109,7 @@ internal static partial class Program
             Js("(() => { const m = document.querySelector('.structural-menu:not([hidden])'), b = m.querySelector('button:not(:disabled)'), r = b.getBoundingClientRect(); m.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + r.width * 0.35, clientY: r.top + r.height * 0.5 })); })()"); Pump(180);
             CaptureColumns("column-menu-Dark.png");
             surface.Post(new JsonObject { ["type"] = HostMessage.Options, ["options"] = Options(false) }); Pump(140);
-            Js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))"); Pump(100);
+            Js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))"); Pump(220);
             Require(True("!document.querySelector('.structural-menu:not([hidden])')"), "Escape did not dismiss the structural menu.");
             Pass("structural options open on demand and dismiss without touching content");
             CaptureScreen(window, "note-structure-Light.png");
