@@ -1,5 +1,54 @@
 # Scriblucent releases
 
+## 1.0.0-beta.6
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.6/Scriblucent/Assets/brand-logo-light.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.6/Scriblucent/Assets/brand-logo-dark.svg">
+  <img src="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.6/Scriblucent/Assets/brand-logo-dark.svg" width="220" alt="Scriblucent">
+</picture>
+
+**Write. Recite. Get it right.**
+
+</div>
+
+Beta.6 puts you in charge of how your headings look across every note, upgrades the sketch workspace with sharper presets and a stroke eraser, and brings every menu, handle, and drag preview inside the note editor into the same look and feel as the rest of Scriblucent.
+
+### Headings styled your way
+
+- **Set each level once.** In Settings, customize Heading 1 through Heading 6 — font, size, bold, italic, underline, and color — with a live preview beside body text.
+- **Updates everywhere, without rewriting your notes.** Open notes, side-by-side reading panels, PDF and RTF exports, and copied formatting all pick up the new styles right away. Reset one heading level or all six whenever you like.
+- **Cleaner heading switching.** Moving from one heading level to another updates immediately and clears leftover font-size overrides; switching back to Normal resets custom size too. The toolbar font-size box and size shortcuts now reflect the heading's actual size, while inline formulas stay at their own size instead of stretching with a heading.
+
+### A sharper sketch workspace
+
+- **Canvas presets at 2× clarity.** Switch between **Landscape**, **Square**, and **Portrait** layouts at crisp HiDPI resolution, with full undo and redo.
+- **Stroke eraser and per-tool widths.** Remove an entire stroke in a single swipe alongside the pixel eraser. Each drawing tool now remembers its own stroke width.
+- **Faster drawing flow.** Enjoy a roomier canvas, a cleaner symmetrical toolbar, middle-mouse panning, **`[` / `]`** brush resizing, single-key tool shortcuts, and live Shift-constrained shape previews.
+
+### One look and feel inside every note
+
+- **Unified in-page menus.** Slash commands, callout options, collapsible section styles, columns, attachments, and embedded notes now share the same raised surface, pointer-responsive hover glow, quiet active highlight, and smooth closing animation as native menus.
+- **Clearer dragging and resizing.** Dragging formulas, pictures, file attachments, or embedded notes shows an animated drop guide and a compact lifted preview card, with dedicated drag handles across blocks. Pictures gain concentric rounded resize handles, edge rails that respond to aspect-ratio lock, and an elevated floating action strip.
+- **Every block action where you expect it.** Delete and unwrap actions are now built into each block's menu and right-click menu. Audio attachments use the same volume slider as flashcards, and collapsible sections use styled menu rows instead of a plain system dropdown.
+
+### Other changes
+
+- Callout **Title color** now tints the icon, title, and default placeholder title together; callout color pickers open on the current color instead of black, and pressing Enter in the emoji field applies and closes the menu.
+- Copying a selected formula copies its LaTeX cleanly and pastes with formatting intact; formula drag previews fit without clipping, and right-clicking a formula opens the formula menu even beside misspelled words.
+- Spell-check underlines now follow collapsible section heading changes and folding, and fade out while resizing pictures, tables, or columns instead of floating out of place.
+- Newly generated flashcards keep their hover feedback immediately, and hovering near a card's bottom edge no longer flickers.
+- Scrolling long dropdown lists (fonts, sizes, sets, and categories) feels snappier and settles faster for the next click.
+- Updated copyright notices to 2027.
+
+**[Download x64 setup](https://github.com/ncyxie/Scriblucent/releases/download/v1.0.0-beta.6/Scriblucent-1.0.0-beta.6-win-x64-Setup.exe)** · **[Download ARM64 setup](https://github.com/ncyxie/Scriblucent/releases/download/v1.0.0-beta.6/Scriblucent-1.0.0-beta.6-win-arm64-Setup.exe)**
+
+Windows 10 and 11. Everything the app needs comes with it or is installed for you. The installer is not signed yet, so Windows may warn you. Run the new setup to upgrade; your local data is kept.
+
+[Report an issue](https://github.com/ncyxie/Scriblucent/issues) · [All changes since beta.5.2](https://github.com/ncyxie/Scriblucent/compare/v1.0.0-beta.5.2...v1.0.0-beta.6)
+
 ## 1.0.0-beta.5.2
 
 <div align="center">
