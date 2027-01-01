@@ -130,7 +130,7 @@ internal static partial class Program
         double OutlineOff(CollectionSelectionFrame frame)
         {
             var face = ControlTree(frame).OfType<Border>().Where(b => b.Name == frame.FaceName).OrderByDescending(b => b.IsVisible).First();
-            var edge = face.TransformToAncestor(frame).TransformBounds(new Rect(face.RenderSize)); var drawn = frame.FaceMargin;
+            var edge = face.TransformToAncestor(frame.CardVisual).TransformBounds(new Rect(face.RenderSize)); var drawn = frame.FaceMargin;
             return new[] { drawn.Left - edge.Left, drawn.Top - edge.Top, frame.ActualWidth - drawn.Right - edge.Right, frame.ActualHeight - drawn.Bottom - edge.Bottom }.Max(Math.Abs);
         }
         CollectionSelectionFrame[] Shown() => ControlTree(Dashboard()).OfType<CollectionSelectionFrame>().Where(f => f.IsVisible && f.ItemId != Guid.Empty).ToArray();

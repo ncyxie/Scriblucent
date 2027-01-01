@@ -19,7 +19,17 @@ public sealed class CollectionSelectionFrame : ContentControl
     static CollectionSelectionFrame() => DefaultStyleKeyProperty.OverrideMetadata(typeof(CollectionSelectionFrame), new FrameworkPropertyMetadata(typeof(CollectionSelectionFrame)));
     public CollectionSelectionFrame()
     {
-        Loaded += (_, _) => { MotionPolicy.Changed += MotionChanged; DragSourceDimming.Changed += SyncDragDimming; Observe(); FindFace(); _feedback?.Select(IsItemSelected, false); SyncHover(false); SyncDragDimming(); };
+        Loaded += (_, _) =>
+        {
+            MotionPolicy.Changed += MotionChanged;
+            DragSourceDimming.Changed += SyncDragDimming;
+            Observe();
+            FindFace();
+            _feedback?.Select(IsItemSelected, false);
+            // MouseEnter can precede Loaded when a card replaces a placeholder under the pointer.
+            SyncHover(animate: IsMouseOver);
+            SyncDragDimming();
+        };
         Unloaded += (_, _) => { MotionPolicy.Changed -= MotionChanged; DragSourceDimming.Changed -= SyncDragDimming; ClearDragDimming(); Unobserve(); SetFace(null); ResetHover(); };
         DataContextChanged += (_, _) => SyncDragDimming();
         SizeChanged += (_, _) => UpdateGeometry();
@@ -70,6 +80,8 @@ public sealed class CollectionSelectionFrame : ContentControl
     private ICollectionSelectionScope? _observed;
     private CollectionSelectionToggle? _toggle;
     private CollectionSelectionFeedback? _feedback;
+    private FrameworkElement? _cardVisual;
+    internal FrameworkElement CardVisual => _cardVisual ?? this;
     private Border? _face;
     /// <summary>The card itself, without the room around it.</summary>
     internal Border? Face => _face;
@@ -129,6 +141,7 @@ public sealed class CollectionSelectionFrame : ContentControl
     {
         if (_toggle is not null) _toggle.ToggleRequested = null;
         base.OnApplyTemplate();
+        _cardVisual = GetTemplateChild("PART_CardVisual") as FrameworkElement;
         _toggle = GetTemplateChild("PART_Toggle") as CollectionSelectionToggle;
         _feedback = GetTemplateChild("PART_Feedback") as CollectionSelectionFeedback;
         if (_toggle is not null)
@@ -270,7 +283,8 @@ public sealed class CollectionSelectionFrame : ContentControl
     private void UpdateGeometry()
     {
         if (_face is null || !_face.IsVisible || _face.ActualWidth <= 0 || _face.ActualHeight <= 0 || ActualWidth <= 0 || ActualHeight <= 0) return;
-        var bounds = _face.TransformToAncestor(this).TransformBounds(new Rect(_face.RenderSize));
+        // Measure in the moving grid so a resize during hover cannot shift the selection rim.
+        var bounds = _face.TransformToAncestor(CardVisual).TransformBounds(new Rect(_face.RenderSize));
         SetValue(FaceMarginKey, new Thickness(Math.Max(0, bounds.X), Math.Max(0, bounds.Y),
             Math.Max(0, ActualWidth - bounds.Right), Math.Max(0, ActualHeight - bounds.Bottom)));
         if (_feedback is not null)
@@ -298,7 +312,7 @@ public sealed class CollectionSelectionFrame : ContentControl
     }
     private void PlayHover(bool hover, bool animate)
     {
-        var translate = UiMotion.ChannelTranslate(this, MotionChannel.Interaction);
+        var translate = UiMotion.ChannelTranslate(CardVisual, MotionChannel.Interaction);
         double lift = hover && MotionPolicy.ExpressiveExtras && IsHoverLiftEnabled ? UiMotion.CardHoverLiftY : 0;
         if (!animate || !MotionPolicy.Enabled || !hover && translate.Y == 0
             && !NativeSurfaceMotion.IsRunning(this, MotionChannel.Interaction) && (_face is null || !SurfaceLight.HasHighlight(_face)))
@@ -325,7 +339,7 @@ public sealed class CollectionSelectionFrame : ContentControl
     internal void ResetHover()
     {
         SurfaceMotion.Stop(this, MotionChannel.Interaction);
-        UiMotion.ChannelTranslate(this, MotionChannel.Interaction).Y = 0;
+        UiMotion.ChannelTranslate(CardVisual, MotionChannel.Interaction).Y = 0;
         if (_face is not null) SurfaceLight.Reset(_face);
         if (_shadow is not null) _shadow.Strength = CardShadowAsset.RestStrength;
     }

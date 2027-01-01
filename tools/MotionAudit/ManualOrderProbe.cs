@@ -492,7 +492,7 @@ internal static partial class Program
                 if (columns < 2) continue;
                 var fromRight = CheckGap(items[0], items[1]);
                 var frame = ControlTree((FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(items[1])).OfType<CollectionSelectionFrame>().First();
-                var hover = UiMotion.ChannelTranslate(frame, MotionChannel.Interaction); double saved = hover.Y;
+                var hover = UiMotion.ChannelTranslate(frame.CardVisual, MotionChannel.Interaction); double saved = hover.Y;
                 try
                 {
                     hover.Y = -5;

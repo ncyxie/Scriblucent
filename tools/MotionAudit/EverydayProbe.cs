@@ -118,7 +118,7 @@ internal static partial class Program
                 case "note": NotePage(); break;
                 case "ai-cards" or "ai-quiz" or "ai-map": MadeByAi(part[3..]); break;
                 case "ai-computers": Computers(); break;
-                case "ai-arrive-cards" or "ai-arrive-quiz": Arriving(part.EndsWith("quiz")); break;
+                case "ai-hover" or "ai-arrive-cards" or "ai-arrive-quiz": Arriving(part.EndsWith("quiz")); break;
                 case "ai-arrive-map": ArrivingMap(); break;
                 case "ai-runs-on": RunsOn(); break;
                 case "spelling-notes" or "spelling-typed" or "spelling-settings" or "spelling-off" or "spelling-alphabets": Spelling(part[9..]); break;
@@ -825,9 +825,53 @@ internal static partial class Program
                 var tab = window.Sessions.Single(); var editor = (IStudySetEditor)tab.Editor; var list = (FilledItemsControl)tab.Content.FindName(quiz ? "QuestionsItemsControl" : "FlashcardsItemsControl");
                 void Shot(string name) { typeof(AiLine).GetMethod("Tell", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(editor.Line, null); Pump(80); SaveControlCapture((FrameworkElement)window.Content, $"{part}-{name}-{theme}-{language}"); }
                 if (quiz) editor.PutAway();
-                editor.ShowComing(true); editor.Line.Show(true, animate: false); Pump(900); Shot("begun");
+                editor.ShowComing(true); editor.Line.Show(true, animate: false); Pump(900);
                 Scriblucent.Services.AI.StudyItem Item(int i) => new($"What does part {i} of the breathing system do?", "It warms the air", "The nose warms the air.", "") { Kind = "ONE", Right = ["It warms the air"], Wrong = ["It cools the air", "It digests food", "It pumps blood"] };
                 var view = ControlTree(list).OfType<ScrollViewer>().First(); var right = new List<double>();
+                if (part == "ai-hover")
+                {
+                    // Replacing the last placeholder in a row can deliver MouseEnter before Loaded.
+                    // Keep the pointer inside it until the new card has finished arriving.
+                    foreach (var (width, mode) in new[] { (1300, MotionPreference.Full), (930, MotionPreference.Full), (930, MotionPreference.Reduced) })
+                    {
+                        editor.PutAway(); window.Width = width; MotionPolicy.Configure(mode, false); Pump(600);
+                        FrameworkElement Slot(int i) => (FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(i);
+                        for (int i = 0; i < 6; i++)
+                        {
+                            var slot = Slot(i);
+                            input.Move(slot, new Point(slot.ActualWidth / 2, slot.ActualHeight / 2), 6);
+                            editor.AddMade([Item(i)]); Pump(500);
+                            var frame = ControlTree(Slot(i)).OfType<CollectionSelectionFrame>().Single();
+                            var lift = UiMotion.ChannelTranslate(frame.CardVisual, MotionChannel.Interaction);
+                            var expected = mode == MotionPreference.Full ? UiMotion.CardHoverLiftY : 0;
+                            Check(frame.IsMouseOver && Math.Abs(lift.Y - expected) < .1, $"{width} {mode} card {i + 1} under pointer={frame.IsMouseOver}, lift={lift.Y:0.0}");
+                            input.Move(view, new Point(view.ActualWidth / 2, -24));
+                            Check(Soon(() => !frame.IsMouseOver && !NativeSurfaceMotion.IsRunning(frame, MotionChannel.Interaction))
+                                && Math.Abs(lift.Y) < .1, $"card {i + 1} after leaving: under pointer={frame.IsMouseOver}, lift={lift.Y:0.0}");
+                            if (i == 0)
+                            {
+                                // Enter from below and skim the strip vacated by the rising card.
+                                var bottom = frame.TranslatePoint(new Point(frame.ActualWidth / 2, frame.ActualHeight), view);
+                                var gap = bottom + new Vector(0, 2);
+                                input.Move(view, gap);
+                                int leaves = 0;
+                                void Left(object sender, MouseEventArgs e) => leaves++;
+                                frame.MouseLeave += Left;
+                                input.Move(view, bottom + new Vector(-60, -2));
+                                input.Move(view, bottom + new Vector(60, -2), 20);
+                                Pump(400);
+                                frame.MouseLeave -= Left;
+                                Check(frame.IsMouseOver && leaves == 0 && Math.Abs(lift.Y - expected) < .1,
+                                    $"{width} {mode} bottom edge holds hover, exits={leaves}, lift={lift.Y:0.0}");
+                                input.Move(view, gap);
+                                Check(Soon(() => !frame.IsMouseOver && !NativeSurfaceMotion.IsRunning(frame, MotionChannel.Interaction))
+                                    && Math.Abs(lift.Y) < .1, "the gap below releases hover");
+                            }
+                        }
+                    }
+                    return;
+                }
+                Shot("begun");
                 double? Seen(int i) => list.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement c ? c.Opacity : null;
                 bool InSight(int i) => list.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement c && c.TranslatePoint(new Point(), view) is { Y: > -1 } at && at.Y < view.ViewportHeight - 20;
                 for (var i = 0; i < 12; i++)

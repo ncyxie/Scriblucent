@@ -42,18 +42,21 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="VerticalContentAlignment" Value="Stretch"/>
         <Setter Property="Template"><Setter.Value>
             <ControlTemplate TargetType="{x:Type controls:CollectionSelectionFrame}">
-                <Grid Background="Transparent">
-                    <ContentPresenter x:Name="Body" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
-                    <Grid Margin="{TemplateBinding FaceMargin}" IsHitTestVisible="False">
-                        <controls:CollectionSelectionFeedback x:Name="PART_Feedback"/>
-                        <controls:AccentRim x:Name="FocusRim" CornerRadius="{Binding CornerRadius, ElementName=PART_Feedback}"/>
+                <!-- Keep the original hit area under the pointer while the card rises. -->
+                <Border Background="Transparent">
+                    <Grid x:Name="PART_CardVisual" Background="Transparent">
+                        <ContentPresenter x:Name="Body" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        <Grid Margin="{TemplateBinding FaceMargin}" IsHitTestVisible="False">
+                            <controls:CollectionSelectionFeedback x:Name="PART_Feedback"/>
+                            <controls:AccentRim x:Name="FocusRim" CornerRadius="{Binding CornerRadius, ElementName=PART_Feedback}"/>
+                        </Grid>
+                        <Grid Margin="{TemplateBinding FaceMargin}">
+                            <controls:CollectionSelectionToggle x:Name="PART_Toggle" Visibility="Collapsed" Margin="{TemplateBinding SelectionInset}"
+                                HorizontalAlignment="{TemplateBinding SelectionHorizontalAlignment}" VerticalAlignment="{TemplateBinding SelectionVerticalAlignment}"
+                                AutomationProperties.Name="{TemplateBinding SelectionLabel}"/>
+                        </Grid>
                     </Grid>
-                    <Grid Margin="{TemplateBinding FaceMargin}">
-                        <controls:CollectionSelectionToggle x:Name="PART_Toggle" Visibility="Collapsed" Margin="{TemplateBinding SelectionInset}"
-                            HorizontalAlignment="{TemplateBinding SelectionHorizontalAlignment}" VerticalAlignment="{TemplateBinding SelectionVerticalAlignment}"
-                            AutomationProperties.Name="{TemplateBinding SelectionLabel}"/>
-                    </Grid>
-                </Grid>
+                </Border>
                 <ControlTemplate.Triggers>
                     <Trigger Property="ShowsKeyboardFocus" Value="True"><Setter TargetName="FocusRim" Property="IsActive" Value="True"/></Trigger>
                     <Trigger Property="IsSelecting" Value="True"><Setter TargetName="PART_Toggle" Property="Visibility" Value="Visible"/></Trigger>
