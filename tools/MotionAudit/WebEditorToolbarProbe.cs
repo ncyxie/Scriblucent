@@ -84,12 +84,17 @@ internal static partial class Program
             Pass("bold and italic buttons format the selection and show their state");
 
             var fontBox = (ComboBox)editor.FindName("FontFamilyBox");
-            var georgia = fontBox.Items.OfType<ComboBoxItem>().First(item => item.Content?.ToString() == "Georgia");
-            fontBox.SelectedItem = georgia; Pump(200);
+            var beforeFonts = Doc().ToJsonString();
+            var originalFont = fontBox.SelectedItem;
+            fontBox.IsDropDownOpen = true; Pump(350);
+            Require(Equals(originalFont, fontBox.SelectedItem) && Doc().ToJsonString() == beforeFonts, "Opening the font list changed the selection or document.");
+            fontBox.IsDropDownOpen = false; Pump(150);
+            fontBox.SelectedItem = "Georgia"; Pump(200);
             Require(TextStyle("fontFamily") == "Georgia", $"The font box did not set the font: {TextStyle("fontFamily")}.");
             var sizes = (ComboBox)editor.FindName("FontSizeBox"); sizes.SelectedItem = sizes.Items.OfType<ComboBoxItem>().First(item => item.Content?.ToString() == "16"); Pump(200);
             Require(TextStyle("fontSize") == "16px", $"The size box did not set 16: {TextStyle("fontSize")}.");
             Pass("font family and size");
+            if (Environment.GetCommandLineArgs().Contains("--fonts-only")) return;
 
             Call("ApplySelectionColor", TextElement.ForegroundProperty, (Color?)Colors.Red); Pump(200);
             Require(TextStyle("color") == "#FF0000", $"Text colour was not applied: {TextStyle("color")}.");

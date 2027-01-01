@@ -78,11 +78,49 @@
                                         <controls:SettingRow Title="{Binding [DefaultNoteTemplate], Source={StaticResource Loc}}" Note="{Binding [DefaultNoteTemplateDescription], Source={StaticResource Loc}}" DetailsWord="{Binding [Edit], Source={StaticResource Loc}}">
                                             <controls:SettingRow.Details>
                                                 <StackPanel>
-                                                    <controls:SettingRow Title="{Binding [FontLabel], Source={StaticResource Loc}}" IsSub="True"><ComboBox x:Name="DefaultNoteFontFamilyBox" Style="{StaticResource SettingComboBoxStyle}" SelectionChanged="DefaultNoteTemplate_SelectionChanged"/></controls:SettingRow>
+                                                    <controls:SettingRow Title="{Binding [FontLabel], Source={StaticResource Loc}}" IsSub="True"><ComboBox x:Name="DefaultNoteFontFamilyBox" Style="{StaticResource SettingComboBoxStyle}" VirtualizingPanel.CacheLength="0" SelectionChanged="DefaultNoteTemplate_SelectionChanged"/></controls:SettingRow>
                                                     <controls:SettingRow Title="{Binding [SizeLabel], Source={StaticResource Loc}}" IsSub="True"><ComboBox x:Name="DefaultNoteFontSizeBox" Style="{StaticResource SettingComboBoxStyle}" SelectionChanged="DefaultNoteTemplate_SelectionChanged"/></controls:SettingRow>
                                                     <controls:SettingRow Title="{Binding [SpacingLabel], Source={StaticResource Loc}}" IsSub="True"><ComboBox x:Name="DefaultNoteLineSpacingBox" Style="{StaticResource SettingComboBoxStyle}" SelectionChanged="DefaultNoteTemplate_SelectionChanged"/></controls:SettingRow>
                                                     <controls:SettingRow Title="{Binding [IndentLabel], Source={StaticResource Loc}}" IsSub="True"><ComboBox x:Name="DefaultNoteIndentBox" Style="{StaticResource SettingComboBoxStyle}" SelectionChanged="DefaultNoteTemplate_SelectionChanged"/></controls:SettingRow>
                                                 </StackPanel>
+                                            </controls:SettingRow.Details>
+                                        </controls:SettingRow>
+                                        <controls:SettingRow x:Name="HeadingStylesRow" Title="{Binding [NoteHeadings], Source={StaticResource Loc}}" Note="{Binding [NoteHeadingsHint], Source={StaticResource Loc}}" DetailsWord="{Binding [Edit], Source={StaticResource Loc}}">
+                                            <controls:SettingRow.Details>
+                                                <Grid x:Name="HeadingEditor" Margin="0,6,0,14" IsVisibleChanged="HeadingEditor_VisibleChanged">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="2*"/>
+                                                        <ColumnDefinition Width="3*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Background="{DynamicResource NoteSurfaceBackground}" CornerRadius="{StaticResource Radius.Control}" Padding="8">
+                                                        <StackPanel x:Name="HeadingPreview" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                                                        <controls:SettingRow Title="{Binding [FontLabel], Source={StaticResource Loc}}">
+                                                            <ComboBox x:Name="HeadingFont" Style="{StaticResource SettingComboBoxStyle}" Width="180" VirtualizingPanel.CacheLength="0" SelectionChanged="HeadingChoice_Changed"/>
+                                                        </controls:SettingRow>
+                                                        <controls:SettingRow Title="{Binding [SizeLabel], Source={StaticResource Loc}}" Note="{Binding [HeadingRelativeSize], Source={StaticResource Loc}}">
+                                                            <ComboBox x:Name="HeadingSize" Style="{StaticResource PercentComboBoxStyle}" MinWidth="100" SelectionChanged="HeadingChoice_Changed"/>
+                                                        </controls:SettingRow>
+                                                        <controls:SettingRow Title="{Binding [BlockStyleLabel], Source={StaticResource Loc}}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <ToggleButton x:Name="HeadingBold" Style="{StaticResource EditorToolIconToggleButtonStyle}" Focusable="True" Content="{icons:Icon Kind=Bold, Size=15}" ToolTip="{Binding [Bold], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [Bold], Source={StaticResource Loc}}" Click="HeadingFormat_Click"/>
+                                                                <ToggleButton x:Name="HeadingItalic" Style="{StaticResource EditorToolIconToggleButtonStyle}" Focusable="True" Content="{icons:Icon Kind=Italic, Size=15}" ToolTip="{Binding [Italic], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [Italic], Source={StaticResource Loc}}" Click="HeadingFormat_Click"/>
+                                                                <ToggleButton x:Name="HeadingUnderline" Style="{StaticResource EditorToolIconToggleButtonStyle}" Focusable="True" Content="{icons:Icon Kind=Underline, Size=15}" ToolTip="{Binding [Underline], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [Underline], Source={StaticResource Loc}}" Click="HeadingFormat_Click"/>
+                                                            </StackPanel>
+                                                        </controls:SettingRow>
+                                                        <controls:SettingRow Title="{Binding [TextColor], Source={StaticResource Loc}}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Button x:Name="HeadingAutoColor" Style="{StaticResource QuietWordButtonStyle}" Content="{Binding [Automatic], Source={StaticResource Loc}}" Click="HeadingAutoColor_Click" Margin="0,0,6,0"/>
+                                                                <Button x:Name="HeadingColor" Style="{StaticResource ColorSwatchButtonStyle}" ToolTip="{Binding [SelectColor], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [SelectColor], Source={StaticResource Loc}}" Click="HeadingColor_Click"/>
+                                                            </StackPanel>
+                                                        </controls:SettingRow>
+                                                        <WrapPanel HorizontalAlignment="Right" Margin="0,8,0,0">
+                                                            <Button x:Name="HeadingReset" Style="{StaticResource QuietWordButtonStyle}" Content="{Binding [ResetHeading], Source={StaticResource Loc}}" Click="HeadingReset_Click"/>
+                                                            <Button x:Name="HeadingsReset" Style="{StaticResource QuietWordButtonStyle}" Content="{Binding [ResetAllHeadings], Source={StaticResource Loc}}" Click="HeadingsReset_Click"/>
+                                                        </WrapPanel>
+                                                    </StackPanel>
+                                                </Grid>
                                             </controls:SettingRow.Details>
                                         </controls:SettingRow>
                                         <controls:SettingRow Title="{Binding [PagesPeekOnEdge], Source={StaticResource Loc}}"><CheckBox x:Name="PagesPeekOnEdgeCheckBox" Style="{StaticResource SettingsSwitchStyle}" Checked="PagesPeekOnEdgeCheckBox_Changed" Unchecked="PagesPeekOnEdgeCheckBox_Changed"/></controls:SettingRow>

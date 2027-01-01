@@ -117,6 +117,13 @@
   <data name="MeasurementUnitImperial" xml:space="preserve"><value>Imperinė (coliai)</value></data>
   <data name="MeasurementUnitMetric" xml:space="preserve"><value>Metrinė (centimetrai)</value></data>
   <data name="DefaultNoteTemplate" xml:space="preserve"><value>Numatytasis šablonas</value></data>
+  <data name="NoteHeadings" xml:space="preserve"><value>Antraštės</value></data>
+  <data name="NoteHeadingsHint" xml:space="preserve"><value>Peržiūroje pasirinkite antraštę. Jos išvaizda pasikeis visuose užrašuose, taip pat ir suskleidžiamose dalyse.</value></data>
+  <data name="HeadingRelativeSize" xml:space="preserve"><value>Palyginti su pagrindiniu tekstu</value></data>
+  <data name="HeadingNoteFont" xml:space="preserve"><value>Užrašo šriftas</value></data>
+  <data name="HeadingBodySample" xml:space="preserve"><value>Pagrindinis tekstas</value></data>
+  <data name="ResetHeading" xml:space="preserve"><value>Atkurti antraštę</value></data>
+  <data name="ResetAllHeadings" xml:space="preserve"><value>Atkurti visas antraštes</value></data>
   <data name="DefaultNoteTemplateDescription" xml:space="preserve"><value>Puslapis, kuriuo prasideda kiekvienas naujas užrašas. Jau parašyti užrašai lieka savi.</value></data>
   <data name="PasteChoiceDescription" xml:space="preserve"><value>Tekstui, nukopijuotam su savo šriftu ir stiliumi. Kitas būdas lieka meniu.</value></data>
   <data name="PasteKeepFormatting" xml:space="preserve"><value>Įklijuoti su formatavimu</value></data>

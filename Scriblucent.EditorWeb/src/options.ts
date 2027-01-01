@@ -1,5 +1,15 @@
+export interface HeadingStyle {
+  scale: number;
+  fontFamily?: string | null;
+  bold: boolean;
+  italic: boolean;
+  underline: boolean;
+  color?: string | null;
+}
+
 /** Note-level settings the app sends with every load and options change. */
 export interface EditorOptions {
+  headingStyles?: Record<number, HeadingStyle>;
   noteId?: string;
   /** Sections of an imported note that were closed where it comes from. */
   closedSections?: string[] | null;
@@ -40,6 +50,7 @@ export interface EditorOptions {
 }
 
 export const noteOptions: Required<Omit<EditorOptions, 'theme' | 'fontLines'>> = {
+  headingStyles: {},
   noteId: '',
   closedSections: null,
   readOnly: false,

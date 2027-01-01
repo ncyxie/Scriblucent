@@ -4,6 +4,8 @@ import { noteOptions } from '../src/options';
 import { isSlashMenuOpen } from '../src/slashMenu';
 import { applyBlockType, blockTypeOf, runStyleEdit } from '../src/styles';
 import { currentFontSize } from '../src/keymap';
+import { selectionFragment } from '../src/clipboard';
+import { showHeadings } from '../src/textBlocks';
 import { toolbarState } from '../src/state';
 import { clipboardText } from '../src/text';
 import { doc, makeEditor, p, press, t } from './helpers';
@@ -19,6 +21,40 @@ const typeText = (editor: Editor, text: string) => {
 const shape = (editor: Editor) => editor.state.doc.content.content.map(node => (node.type.name === 'heading' ? `h${node.attrs.level}` : node.type.name));
 
 describe('named styles', () => {
+  it('updates inherited heading and section typography without pinning it in the document or clipboard', () => {
+    const previous = { headingStyles: noteOptions.headingStyles, fontSize: noteOptions.fontSize };
+    noteOptions.fontSize = 16;
+    try {
+      const editor = makeEditor(doc(
+        { type: 'heading', attrs: { level: 2 }, content: [t('Cells')] },
+        { type: 'toggle', attrs: { level: 2 }, content: [
+          { type: 'toggleTitle', content: [t('Cell wall')] }, { type: 'toggleBody', content: [p(t('Inside'))] },
+        ] },
+      ));
+      const before = editor.getJSON();
+      noteOptions.headingStyles = { 2: { scale: 1.75, fontFamily: 'Georgia', bold: false, italic: true, underline: true, color: '#4782C5' } };
+      showHeadings();
+      for (const pos of [2, 10]) {
+        editor.commands.setTextSelection(pos);
+        expect(toolbarState(editor)).toMatchObject({ fontFamily: 'Georgia', fontSize: '28px', color: '#4782C5' });
+        expect(currentFontSize(editor)).toBe(28);
+      }
+      editor.commands.selectAll();
+      const { html, slice } = selectionFragment(editor);
+      expect(html).toContain('Georgia');
+      expect(html.match(/28px/g)).toHaveLength(2);
+      expect(JSON.stringify(slice)).not.toContain('Georgia');
+      noteOptions.headingStyles = {};
+      showHeadings();
+      editor.commands.setTextSelection(2);
+      expect(toolbarState(editor).fontSize).toBe('22px');
+      expect(editor.getJSON()).toEqual(before);
+    } finally {
+      Object.assign(noteOptions, previous);
+      showHeadings();
+    }
+  });
+
   it('turns the selected paragraphs into a heading and back, one step for the whole note', () => {
     const editor = makeEditor(doc(...Array.from({ length: 200 }, (_, i) => p(t(`line ${i}`)))));
     editor.commands.selectAll();

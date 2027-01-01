@@ -50,6 +50,9 @@ public static class AppSettingsService
             var settings = JsonSerializer.Deserialize<AppSettings>(json);
             if (settings is null)
                 return new AppSettings();
+            settings.HeadingStyles = (settings.HeadingStyles ?? [])
+                .Where(pair => pair.Key is >= 1 and <= 6 && pair.Value is not null)
+                .ToDictionary(pair => pair.Key, pair => pair.Value.Validated(pair.Key));
             if (settings.AnimationPreference is { } preference && !Enum.IsDefined(preference))
                 settings.AnimationPreference = null;
             if (settings.CalendarFirstDayOfWeek is { } firstDay && !Enum.IsDefined(firstDay))
@@ -81,6 +84,27 @@ public static class AppSettingsService
             _saveTimer ??= new Timer(_ => FlushPendingSave(), null, Timeout.Infinite, Timeout.Infinite);
             _saveTimer.Change(SaveDebounceDelay, Timeout.InfiniteTimeSpan);
         }
+    }
+
+    internal static event EventHandler? HeadingStylesChanged;
+
+    internal static void SetHeadingStyle(int level, NoteHeadingStyle style)
+    {
+        var updated = new Dictionary<int, NoteHeadingStyle>(Load().HeadingStyles);
+        style = style.Validated(level);
+        if (style == NoteHeadingStyle.Default(level)) updated.Remove(level);
+        else updated[level] = style;
+        SaveHeadings(updated);
+    }
+
+    internal static void ResetHeadingStyles() => SaveHeadings([]);
+
+    private static void SaveHeadings(Dictionary<int, NoteHeadingStyle> styles)
+    {
+        var settings = Load();
+        settings.HeadingStyles = styles;
+        Save(settings);
+        HeadingStylesChanged?.Invoke(null, EventArgs.Empty);
     }
 
     /// <summary>Synchronously writes any pending debounced save. Call before the process can exit.</summary>

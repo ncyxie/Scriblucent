@@ -335,11 +335,12 @@ public partial class NoteEditorWindow
             ["audioVolume"] = AppSettingsService.Load().FlashcardAudioVolumePercent,
             ["fontFamily"] = GetPrimaryFontFamily(_editorFontFamily.Source),
             ["fontSize"] = _editorFontSize,
+            ["headingStyles"] = WebEditorLook.HeadingStyles(),
             ["indentSize"] = _indentSize,
             ["lastBulletStyle"] = WebListStyle(_lastBulletStyle),
             ["lastNumberStyle"] = WebListStyle(_lastNumberStyle),
             ["lineSpacingMultiplier"] = _lineSpacingMultiplier,
-            ["fontLines"] = WebEditorLook.FontLines(PreferredFontFamilyOptions.Append(GetPrimaryFontFamily(_editorFontFamily.Source))),
+            ["fontLines"] = WebEditorLook.FontLines(Controls.FontFamilyChoices.Preferred.Append(GetPrimaryFontFamily(_editorFontFamily.Source))),
             ["indentSpaceCount"] = ResolveEditorIndentSpaceCount(),
             ["autoFormat"] = AppSettingsService.Load().AutoFormatLists,
             ["spellCheck"] = _isSpellCheckEnabled,
@@ -374,6 +375,7 @@ public partial class NoteEditorWindow
     }
 
     private void OnWebCultureChanged(object? sender, EventArgs e) { PostWebEditorOptions(); ShowConvert(); }
+    private void OnHeadingStylesChanged(object? sender, EventArgs e) => PostWebEditorOptions();
 
     /// <summary>The note's own font and size are part of the page's document: they follow the text and
     /// its undo. Only looking at a note takes nothing over, nor does undoing every change: it stays as saved.</summary>

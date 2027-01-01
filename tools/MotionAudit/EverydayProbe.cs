@@ -100,6 +100,88 @@ internal static partial class Program
             switch (part)
             {
                 case "settings": Settings(); break;
+                case "headings": Headings(); break;
+                case "dialog-scroll":
+                    var labels = Enumerable.Range(1, 120).Select(i => $"Topic {i}").ToArray();
+                    var caption = new InsertCaptionDialog(labels[0], "A caption", CaptionNumbering.Arabic, ": ",
+                        CaptionPosition.Below, false, labels, [labels[0]], _ => 1, true) { Owner = main };
+                    caption.Show(); Pump(500);
+                    ScrollBoxes((ComboBox)caption.FindName("LabelComboBox"));
+                    Check(caption.ResultLabel == labels[0], "scrolling leaves the caption label intact");
+                    caption.Close();
+                    var editCard = new EditFlashcardDialog(true, labels) { Owner = main };
+                    editCard.Show(); Pump(500);
+                    ScrollBoxes((ComboBox)editCard.FindName("CategoryComboBox"));
+                    editCard.Close();
+                    var document = new FlashcardSetDocument
+                    {
+                        Title = "Practice",
+                        Cards = labels.Select((label, i) => new FlashcardItem { Question = label, Answer = "Answer", SetIndex = i + 1 }).ToList()
+                    };
+                    var stats = new FlashcardStatisticsWindow(null!, () => document, 1) { Owner = main };
+                    stats.Show(); Pump(500);
+                    ScrollBoxes((ComboBox)stats.FindName("CardSets"));
+                    stats.Close();
+                    main.Activate();
+                    main.SettingsPanelControl.ShowAnimated(); Pump(1000);
+                    ((RadioButton)main.SettingsPanelControl.FindName("FlashcardsTab")).IsChecked = true; Pump(450);
+                    ScrollBoxes((ComboBox)main.SettingsPanelControl.FindName("FlashcardAudioVolumeBox"));
+                    break;
+                case "library-scroll":
+                    var planner = main.NoteSchedulePanelControl;
+                    var owners = Enumerable.Range(1, 120).Select(i => new CalendarScheduledItemViewModel
+                    {
+                        Title = $"Notes {i}", Item = new NoteCardViewModel(Note($"Notes {i}")), ScheduledAt = DateTime.Today
+                    }).ToList();
+                    planner.ShowPlanner(owners, null, null, DateTime.Today, (_, _, _) => { });
+                    Pump(1000);
+                    ScrollBoxes((ComboBox)planner.FindName("HourComboBox"), (ComboBox)planner.FindName("MinuteComboBox"), (ComboBox)planner.FindName("OwnerPicker"));
+                    planner.HideAnimated(); Pump(600);
+                    var cards = new FlashcardsPreviewWindow(Enumerable.Range(1, 160).Select(i => new FlashcardItem
+                    {
+                        Question = $"Question {i}", Answer = "Answer", Category = $"Category {i}", SetIndex = Math.Max(1, i - 80)
+                    }), setNames: Enumerable.Range(1, 80).ToDictionary(i => i, i => $"Set {i}"), studyDueCardsOnly: false)
+                        { Width = 1100, Height = 800 };
+                    cards.Show(); cards.Activate(); Pump(700);
+                    ScrollBoxes((ComboBox)cards.FindName("SetSelectorComboBox"));
+                    Click((FrameworkElement)cards.FindName("FiltersButton"), 500);
+                    ScrollBoxes((ComboBox)cards.FindName("CategoryFilterComboBox"));
+                    cards.Close();
+                    break;
+                case "choices-scroll":
+                    var quizOptions = new QuizStartOptionsDialog(null, 57) { Owner = main };
+                    quizOptions.Show(); Pump(500);
+                    ScrollBoxes((ComboBox)quizOptions.FindName("PassingScoreBox"));
+                    quizOptions.Close();
+                    var rootNode = new MindMapNode { Text = "Fonts" };
+                    var fontMap = new MindMapPreviewWindow(rootNode) { Width = 980, Height = 800 };
+                    fontMap.Show(); fontMap.Activate(); Pump(500);
+                    RemainingCall(fontMap, "EnsureNodeSelected", rootNode);
+                    RemainingCall(fontMap, "SetFontPanelOpen", true); Pump(400);
+                    ScrollBoxes((ComboBox)fontMap.FindName("FontSizeBox"), (ComboBox)fontMap.FindName("FontFamilyBox"));
+                    fontMap.Close();
+                    main.Activate(); Pump(350);
+                    Click((FrameworkElement)main.FindName("SidebarSettingsButton"), 1100);
+                    var defaults = main.SettingsPanelControl;
+                    Click((RadioButton)defaults.FindName("NoteEditorTab"), 400);
+                    Click(ControlTree(defaults).OfType<SettingRow>().Single(r => r.Title == Word("DefaultNoteTemplate")), 550);
+                    ScrollBoxes((ComboBox)defaults.FindName("DefaultNoteFontSizeBox"), (ComboBox)defaults.FindName("DefaultNoteFontFamilyBox"));
+                    Press(Key.Escape, 700);
+                    goto case "editor-scroll";
+                case "editor-scroll":
+                    service.OpenNote(vm.Notes.Items.Single(n => n.Title == "Exam plan"));
+                    var activeEditor = (NoteEditorWindow)service.Window!.Sessions.Single().Editor;
+                    Until(() => activeEditor.WebEditorDocumentReady, "Note did not open.");
+                    Pump(600);
+                    ScrollBoxes(activeEditor.FontSizeBox, activeEditor.FontFamilyBox);
+                    break;
+                case "heading-scroll":
+                    Click((FrameworkElement)main.FindName("SidebarSettingsButton"), 1100);
+                    var settingsPanel = main.SettingsPanelControl;
+                    Click((RadioButton)settingsPanel.FindName("NoteEditorTab"), 400);
+                    Click((SettingRow)settingsPanel.FindName("HeadingStylesRow"), 550);
+                    ScrollBoxes((ComboBox)settingsPanel.FindName("HeadingSize"), (ComboBox)settingsPanel.FindName("HeadingFont"));
+                    break;
                 case "trash": Trash(); break;
                 case "first-opening": FirstOpening(); break;
                 case "typed-at-once": TypedAtOnce(); break;
@@ -126,6 +208,138 @@ internal static partial class Program
                 default: throw new ArgumentException("Which part? " + part);
             }
 
+            void ScrollBoxes(params ComboBox[] boxes)
+            {
+                foreach (var box in boxes)
+                {
+                    if (Environment.GetCommandLineArgs().Contains("--viewport-only"))
+                        VirtualizingPanel.SetCacheLength(box, new VirtualizationCacheLength(0));
+                    var selected = box.SelectedIndex;
+                    box.BringIntoView();
+                    Pump(450);
+                    box.Focus();
+                    box.IsDropDownOpen = true;
+                    Until(() => box.IsDropDownOpen && box.Template.FindName("PART_Popup", box) is Popup { IsOpen: true, Child.IsVisible: true },
+                        box.Name + " did not open.");
+                    Pump(450);
+                    MeasureDropdownScroll(box, input);
+                    Press(Key.Escape, 350);
+                    Check(!box.IsDropDownOpen && box.SelectedIndex == selected, box.Name + " kept its selection");
+                }
+            }
+
+            void Headings()
+            {
+                var note = vm.Notes.Items.Single(n => n.Title == "Exam plan");
+                var doc = JsonNode.Parse("""
+                    {"type":"doc","content":[
+                      {"type":"heading","attrs":{"level":1},"content":[{"type":"text","text":"Biology"}]},
+                      {"type":"paragraph","content":[{"type":"text","text":"Body"}]},
+                      {"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Cells"}]},
+                      {"type":"toggle","attrs":{"level":2},"content":[{"type":"toggleTitle","content":[{"type":"text","text":"Cell wall"}]},{"type":"toggleBody","content":[{"type":"paragraph","content":[{"type":"text","text":"Inside"}]}]}]}
+                    ]}
+                    """)!.AsObject();
+                note.Document.Content = ScribDoc.Serialize(doc); note.Document.FontSize = 16;
+                service.OpenNote(note);
+                var editor = (NoteEditorWindow)service.Window!.Sessions.Single().Editor;
+                Until(() => editor.WebEditorDocumentReady, "Note did not open."); Pump(600);
+                string Js(string script) => Wait(editor.WebEditor!.Core!.ExecuteScriptAsync(script));
+                string Contents() => Js("scriblucent.editor().getJSON()");
+                string Look(string selector) => Js($"(()=>{{const s=getComputedStyle(document.querySelector('.note-surface {selector}'));return [s.fontFamily,s.fontSize,s.fontWeight,s.fontStyle,s.textDecorationLine,s.color].join('|')}})()");
+                var original = Contents(); var h1 = Look("h1"); var h2 = Look("h2"); var toggle = Look("[data-toggle-title]"); var body = Look("p");
+                if (Environment.GetCommandLineArgs().Contains("--narrow")) main.Width = 680;
+                var panel = main.SettingsPanelControl;
+                T Part<T>(string name) where T : FrameworkElement => (T)panel.FindName(name);
+                service.Window!.WindowState = WindowState.Minimized;
+                main.Activate(); Pump(400); Click((FrameworkElement)main.FindName("SidebarSettingsButton"), 1100);
+                Check(panel.IsVisible, "settings are open");
+                Click(Part<RadioButton>("NoteEditorTab"), 400);
+                var row = Part<SettingRow>("HeadingStylesRow");
+                Check(row.IsVisible, $"heading settings visible, tab={Part<RadioButton>("NoteEditorTab").IsChecked}");
+                Click(row, 550);
+                var preview = Part<StackPanel>("HeadingPreview");
+                Check(row.IsOpen && preview.IsVisible && preview.Children.Count == 7, "the preview has six heading levels and body text");
+                void Shot(string name) => SaveControlCapture((FrameworkElement)main.Content, $"headings-{theme}-{language}-{name}");
+                Shot("default");
+                Click((RadioButton)preview.Children[1]);
+                var fonts = Part<ComboBox>("HeadingFont");
+                var size = Part<ComboBox>("HeadingSize");
+                foreach (var box in new[] { fonts, size })
+                {
+                    Click(box, 350);
+                    Check(box.IsDropDownOpen, box.Name + " opens by click");
+                    var popup = (Popup)box.Template.FindName("PART_Popup", box);
+                    var viewer = ControlTree(popup.Child).OfType<ScrollViewer>().First();
+                    var point = new Point(viewer.ActualWidth / 2, viewer.ActualHeight / 2);
+                    input.Move(viewer, point);
+                    for (int i = 0; i < 6; i++) input.Wheel(viewer, point, -120, 70);
+                    Pump(300);
+                    var rowAtPoint = ControlTree(viewer).OfType<ComboBoxItem>().Single(item =>
+                        item.TranslatePoint(default, viewer).Y <= point.Y && item.TranslatePoint(default, viewer).Y + item.ActualHeight > point.Y);
+                    var expected = rowAtPoint.Content;
+                    var label = expected is int ? $"{expected}%" : expected.ToString();
+                    Check(ControlTree(rowAtPoint).OfType<TextBlock>().Any(t => t.Text == label), box.Name + " shows the correct recycled label");
+                    input.Click(viewer, point, 400);
+                    Check(!box.IsDropDownOpen && Equals(box.SelectedItem, expected), box.Name + " selects the row under the pointer after scrolling");
+                }
+                fonts.SelectedItem = "Georgia";
+                Click(size, 300); Press(Key.End); Press(Key.Enter, 350);
+                Check(!size.IsDropDownOpen && Look("h2").Contains("48px"), "the size dropdown applies 300% by keyboard");
+                Shot("largest");
+                size.SelectedItem = 175;
+                foreach (var name in new[] { "HeadingBold", "HeadingItalic", "HeadingUnderline" }) Click(Part<ToggleButton>(name));
+                Asked(() => Click(Part<Button>("HeadingColor")), dialog =>
+                {
+                    ((TextBox)dialog.FindName("HexTextBox")).Text = "#4782C5";
+                    Click(ControlTree(dialog).OfType<Button>().Single(b => b.IsDefault));
+                    return true;
+                });
+                Pump(450); Shot("custom");
+                var chosen = Look("h2");
+                Check(chosen.Contains("Georgia") && chosen.Contains("28px|400|italic|underline|rgb(71, 130, 197)") && Look("[data-toggle-title]") == chosen, "open headings and collapsible titles follow all six settings");
+                Check(h1 == Look("h1") && body == Look("p") && Contents() == original, "other levels, body text and document unchanged");
+                var saved = Kept().Deserialize<AppSettings>()!.Heading(2);
+                Check(saved is { FontFamily: "Georgia", SizePercent: 175, Bold: false, Italic: true, Underline: true, Color: "#4782C5" }, $"settings round trip: {saved}");
+                var rtf = RichTextWriter.Write(doc, store, "Calibri", 16, 1, 48);
+                Check(rtf.Contains("Georgia") && rtf.Contains(@"\fs42\i") && rtf.Contains(@"\ul "), "RTF uses the heading preferences");
+                var heading = (Paragraph)ScribDocFlowBuilder.Build(doc, new FontFamily("Calibri"), 16).Blocks.ElementAt(2);
+                Check(heading.FontFamily.Source == "Georgia" && heading.FontSize == 28 && heading.FontStyle == FontStyles.Italic, "native previews use the custom heading");
+                Press(Key.Escape, 700); Check(!panel.IsVisible, "closing the panel");
+                var other = vm.Notes.Items.Single(n => n.Title == "Reading list");
+                other.Document.FontSize = 12;
+                other.Document.Content = ScribDoc.Serialize(JsonNode.Parse("""
+                    {"type":"doc","content":[{"type":"heading","attrs":{"level":2},"content":[
+                      {"type":"text","text":"Plain "},
+                      {"type":"text","text":"Small","marks":[{"type":"textStyle","attrs":{"fontSize":"10px","fontFamily":"Arial","color":"#AABBCC"}}]}
+                    ]}]}
+                    """)!);
+                service.Window!.WindowState = WindowState.Normal;
+                service.OpenNote(other);
+                var next = (NoteEditorWindow)service.Window.Sessions.Last().Editor;
+                Until(() => next.WebEditorDocumentReady, "Second note did not open."); Pump(500);
+                string Mixed() => Wait(next.WebEditor!.Core!.ExecuteScriptAsync("""
+                    [...document.querySelectorAll('.note-surface h2 span')].map(e=>{
+                      const s=getComputedStyle(e); return [s.fontFamily,s.fontSize,s.color].join('|')
+                    }).join(';')
+                    """));
+                var mixed = Mixed();
+                Check(mixed.Contains("Georgia") && mixed.Contains("21px") && mixed.Contains("Arial") && mixed.Contains("10px|rgb(170, 187, 204)"), $"another note scales from its own size and keeps inline styles: {mixed}");
+                service.Window.WindowState = WindowState.Minimized; main.Activate(); Pump(400);
+                Click((FrameworkElement)main.FindName("SidebarSettingsButton"), 1000);
+                Click(Part<RadioButton>("NoteEditorTab"), 300);
+                if (!row.IsOpen) Click(row, 400);
+                Check((string?)fonts.SelectedItem == "Georgia" && Part<ToggleButton>("HeadingItalic").IsChecked == true, "reopening the panel keeps the style");
+                Click((RadioButton)preview.Children[0]); Click(Part<ToggleButton>("HeadingItalic"));
+                Check(Look("h1") != h1, "another level changes independently");
+                Click(Part<Button>("HeadingReset"));
+                Check(Look("h1") == h1 && Look("h2") == chosen, "resetting one leaves the other alone");
+                Click((RadioButton)preview.Children[1]); Click(Part<Button>("HeadingAutoColor"));
+                Check(!Look("h2").Contains("rgb(71, 130, 197)") && Look("h2").Contains("Georgia"), "automatic color preserves the font");
+                Click(Part<Button>("HeadingsReset")); Pump(250);
+                Check(Mixed().Contains("16.2px") && !Mixed().Contains("Georgia"), "the second note also resets its inherited text");
+                Check(h2 == Look("h2") && toggle == Look("[data-toggle-title]") && Contents() == original && Kept()["HeadingStyles"]!.AsObject().Count == 0, "reset restores both default styles without editing the note");
+            }
+
             void Settings()
             {
                 // Listing the installed fonts can take long: nothing waits for it.
@@ -146,9 +360,9 @@ internal static partial class Program
                 var lists = Part<CheckBox>("AutoFormatListsCheckBox"); var was = lists.IsChecked; Click(lists);
                 Check(lists.IsChecked != was && Kept()["AutoFormatLists"]!.GetValue<bool>() == lists.IsChecked, "a switch is kept at once");
                 lists.Focus(); Press(Key.Space); Check(lists.IsChecked == was, "and the space key turns it back");
-                var font = Part<ComboBox>("DefaultNoteFontFamilyBox"); font.SelectedItem = font.Items.OfType<ComboBoxItem>().First(i => (string)i.Content == "Georgia");
+                var font = Part<ComboBox>("DefaultNoteFontFamilyBox"); font.SelectedItem = "Georgia";
                 fonts.SetResult([.. Enumerable.Range(0, 96).Select(n => "Installed font " + n)]);
-                Check(Soon(() => font.Items.Count >= 96) && (font.SelectedItem as ComboBoxItem)?.Content as string == "Georgia", "the installed fonts come later and leave the choice alone");
+                Check(Soon(() => font.Items.Count >= 96) && font.SelectedItem as string == "Georgia" && Kept()["PreferredFontFamily"]?.GetValue<string>() == "Georgia", "the installed fonts come later and leave the saved choice alone");
 
                 Click(Part<RadioButton>("WorkspaceTab"), 350);
                 var recent = Part<ComboBox>("RecentItemsLimitBox"); Click(recent, 400); Check(recent.IsDropDownOpen, "a click opens a dropdown");

@@ -70,7 +70,7 @@ internal static partial class Program
     }
     private static void ConsistencyNodeEditor(string theme, MotionPreference mode, List<string> checks)
     {
-        var left = new MindMapNode { Text = "First idea", FontSize = 19, IsBold = true, Note = "Authored note" };
+        var left = new MindMapNode { Text = "First idea", FontFamily = "Georgia", FontSize = 19, IsBold = true, Note = "Authored note" };
         var right = new MindMapNode { Text = "Second idea", TextColor = "#AA6677" };
         var root = new MindMapNode { Text = "Selection entry", Children = [left, right, new() { Text = "Untouched" }] };
         var map = new MindMapPreviewWindow(root) { Width = 980, Height = 800, ShowInTaskbar = false };
@@ -96,6 +96,15 @@ internal static partial class Program
             RemainingCall(map, "SetFontPanelOpen", true); Pump(250);
             var size = (ComboBox)map.FindName("FontSizeBox"); var bold = (ToggleButton)map.FindName("FontBoldToggleButton");
             Require(size.IsEnabled && Equals(size.SelectedValue, "__mixed") && bold.IsChecked is null, "Mixed node font values were disabled or hidden.");
+            var families = (ComboBox)map.FindName("FontFamilyBox");
+            families.IsDropDownOpen = true; Pump(300);
+            Require(Equals(families.SelectedValue, "__mixed") && families.ItemContainerGenerator.ContainerFromIndex(1) is ComboBoxItem { IsEnabled: false },
+                "The mixed font must be visible but unavailable as a choice.");
+            families.IsDropDownOpen = false;
+            families.SelectedValue = "Arial"; Pump(150);
+            Require(left.FontFamily == "Arial" && right.FontFamily == "Arial" && root.Children[2].FontFamily is null, "Bulk font choice did not stay within the selection.");
+            families.SelectedValue = ""; Pump(150);
+            Require(left.FontFamily is null && right.FontFamily is null, "Default did not clear the font.");
             int before = undo.Count; size.SelectedValue = "20"; Pump(150);
             Require(left.FontSize == 20 && right.FontSize == 20 && root.Children[2].FontSize is null && left.Note == "Authored note" && undo.Count == before + 1,
                 "Bulk font edit changed unselected properties or made multiple undo steps.");

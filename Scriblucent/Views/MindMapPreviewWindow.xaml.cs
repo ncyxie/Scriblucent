@@ -3081,28 +3081,14 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         SyncNodeSelection();
     }
 
-    // FreeMind's own font toolbar lists every font the OS has installed, not a curated handful -
-    // matches that instead of a fixed list so anything actually available on this machine shows
-    // up. Populated once at construction (installed fonts don't change mid-session) rather than
-    // on every RebuildMap.
+    private sealed record MapFont(string Name, string Value);
+
     private void PopulateFontFamilyBox()
     {
-        var defaultItem = new ComboBoxItem
-        {
-            Content = LocalizationService.GetString("MindMapFontDefault"),
-            Tag = string.Empty
-        };
-        FontFamilyBox.Items.Add(defaultItem);
-        FontFamilyBox.Items.Add(new ComboBoxItem { Content = LocalizationService.GetString("MixedSelection"), Tag = "__mixed", IsEnabled = false });
-
-        var familyNames = Fonts.SystemFontFamilies
-            .Select(family => family.Source)
-            .Where(name => !string.IsNullOrWhiteSpace(name))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase);
-
-        foreach (var name in familyNames)
-            FontFamilyBox.Items.Add(new ComboBoxItem { Content = name, Tag = name });
+        FontFamilyBox.Items.Add(new MapFont(LocalizationService.GetString("MindMapFontDefault"), string.Empty));
+        FontFamilyBox.Items.Add(new MapFont(LocalizationService.GetString("MixedSelection"), "__mixed"));
+        foreach (var name in FontFamilyChoices.Installed)
+            FontFamilyBox.Items.Add(new MapFont(name, name));
     }
 
     /// <summary>

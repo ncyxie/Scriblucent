@@ -16,6 +16,18 @@ internal static class WebEditorLook
 
     internal static Color Background(FrameworkElement at) => ResourceColor(at, "NoteSurfaceBackground", Colors.White);
 
+    internal static JsonObject HeadingStyles()
+    {
+        var styles = new JsonObject();
+        foreach (var (level, style) in AppSettingsService.Load().HeadingStyles)
+            styles[level.ToString()] = new JsonObject
+            {
+                ["scale"] = style.SizePercent / 100.0, ["fontFamily"] = style.FontFamily,
+                ["bold"] = style.Bold, ["italic"] = style.Italic, ["underline"] = style.Underline, ["color"] = style.Color
+            };
+        return styles;
+    }
+
     internal static string Css(Color color) => color.A == 255
         ? $"#{color.R:X2}{color.G:X2}{color.B:X2}"
         : $"rgba({color.R}, {color.G}, {color.B}, {(color.A / 255.0).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)})";
@@ -56,6 +68,7 @@ internal static class WebEditorLook
             ["readOnly"] = true,
             ["fullWidth"] = true,
             ["fontFamily"] = name,
+            ["headingStyles"] = HeadingStyles(),
             ["fontSize"] = NoteEditorWindow.NormalizeEditorFontSize(note.FontSize > 0 ? note.FontSize : settings.PreferredFontSize),
             ["fontLines"] = FontLines([name]),
             ["lineSpacing"] = font.LineSpacing,

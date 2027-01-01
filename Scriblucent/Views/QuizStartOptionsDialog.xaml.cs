@@ -34,8 +34,8 @@ namespace Scriblucent.Views
 
             SelectTimeLimit(initialTimeLimitSeconds.GetValueOrDefault());
             PassingScorePercent = Math.Clamp(initialPassingScorePercent, 0, 100);
-            foreach (var percent in Enumerable.Range(0, 21).Select(step => step * 5).Append(PassingScorePercent).Distinct().Order())
-                PassingScoreBox.Items.Add(new ComboBoxItem { Tag = percent, Content = $"{percent}%", IsSelected = percent == PassingScorePercent });
+            PassingScoreBox.ItemsSource = Enumerable.Range(0, 21).Select(step => step * 5).Append(PassingScorePercent).Distinct().Order().ToArray();
+            PassingScoreBox.SelectedItem = PassingScorePercent;
 
             ShuffleQuestionsCheckBox.IsChecked = initialShuffleQuestions;
             ShuffleOptionsCheckBox.IsChecked = initialShuffleOptions;
@@ -97,7 +97,7 @@ namespace Scriblucent.Views
 
         private bool TryCommitValues()
         {
-            PassingScorePercent = (int)((ComboBoxItem)PassingScoreBox.SelectedItem).Tag;
+            PassingScorePercent = (int)PassingScoreBox.SelectedItem;
             ShuffleQuestions = ShuffleQuestionsCheckBox.IsChecked == true;
             ShuffleOptions = ShuffleOptionsCheckBox.IsChecked == true;
             PartialCreditMultipleChoice = PartialCreditCheckBox.IsChecked == true;

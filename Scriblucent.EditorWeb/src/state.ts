@@ -1,20 +1,12 @@
 import type { Editor } from '@tiptap/core';
-import type { Mark, Node as PMNode } from '@tiptap/pm/model';
+import type { Mark } from '@tiptap/pm/model';
 import { redoDepth, undoDepth } from '@tiptap/pm/history';
 import { imageState } from './pictures';
 import { noteOptions } from './options';
 import { listState } from './lists';
 import { blockTypeOf } from './styles';
 import { effectiveBold, tableState } from './tables';
-import { HeadingScale } from './textBlocks';
-
-function headingScale(block: PMNode | null | undefined, parent?: PMNode | null): number {
-  if (!block) return 1;
-  if (block.type.name === 'heading') return HeadingScale[block.attrs.level - 1] ?? 1;
-  if (block.type.name === 'toggleTitle' && parent?.type.name === 'toggle' && parent.attrs.level > 0)
-    return HeadingScale[parent.attrs.level - 1] ?? 1;
-  return 1;
-}
+import { headingLevel, headingScale } from './textBlocks';
 
 const ToggleMarks = ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript'] as const;
 const SelectionTextLimit = 160;
@@ -59,17 +51,18 @@ export function toolbarState(editor: Editor): ToolbarState {
   const effectiveSize = (style: Record<string, unknown> | undefined, scale: number) =>
     (style?.fontSize as string | undefined) ?? `${scale === 1 ? noteOptions.fontSize : Math.round(noteOptions.fontSize * scale)}px`;
 
-  const take = (marks: readonly Mark[], pos = from, scale = 1) => {
+  const take = (marks: readonly Mark[], pos = from, level = 0) => {
     const names = new Set(marks.map(mark => mark.type.name));
     if (effectiveBold(state, marks, pos)) names.add('bold'); else names.delete('bold');
     for (const name of ToggleMarks) if (!names.has(name)) all[name] = false;
     const style = marks.find(mark => mark.type.name === 'textStyle')?.attrs;
-    const nextFamily = (style?.fontFamily as string | undefined) ?? noteOptions.fontFamily;
-    const nextSize = effectiveSize(style, scale);
+    const heading = noteOptions.headingStyles[level];
+    const nextFamily = (style?.fontFamily as string | undefined) ?? heading?.fontFamily ?? noteOptions.fontFamily;
+    const nextSize = effectiveSize(style, headingScale(level));
     if (family === undefined) family = nextFamily; else if (family !== nextFamily) mixedFamily = true;
     takeSize(nextSize);
     if (!seen) {
-      color = (style?.color as string | undefined) ?? null;
+      color = (style?.color as string | undefined) ?? heading?.color ?? null;
       highlight = (marks.find(mark => mark.type.name === 'highlight')?.attrs.color as string | undefined) ?? null;
     }
     if (marks.some(mark => mark.type.name !== 'link')) hasFormatting = true;
@@ -77,14 +70,14 @@ export function toolbarState(editor: Editor): ToolbarState {
   };
 
   if (empty) {
-    take(state.storedMarks ?? $from.marks(), from, headingScale($from.parent, $from.depth > 1 ? $from.node(-1) : null));
+    take(state.storedMarks ?? $from.marks(), from, headingLevel($from.parent, $from.depth > 1 ? $from.node(-1) : null));
   } else {
     doc.nodesBetween(from, to, (node, pos, parent) => {
       if (hasText && mixedFamily && mixedSize && hasFormatting && ToggleMarks.every(name => !all[name])) return false;
       if (node.isText) {
         hasText = true;
-        const scale = headingScale(parent, parent?.type.name === 'toggleTitle' ? doc.resolve(pos).node(-1) : null);
-        take(node.marks, pos, scale);
+        const level = headingLevel(parent, parent?.type.name === 'toggleTitle' ? doc.resolve(pos).node(-1) : null);
+        take(node.marks, pos, level);
       }
       else if (node.type.name === 'mathInline' && pos >= from && pos + node.nodeSize <= to) {
         const style = node.marks.find(mark => mark.type.name === 'textStyle')?.attrs;
@@ -104,7 +97,7 @@ export function toolbarState(editor: Editor): ToolbarState {
       return true;
     });
     if (!seen && !hasInlineFormula && !hasBlockFormula)
-      take($from.marks(), from, headingScale($from.parent, $from.depth > 1 ? $from.node(-1) : null));
+      take($from.marks(), from, headingLevel($from.parent, $from.depth > 1 ? $from.node(-1) : null));
     else if (!seen) for (const name of ToggleMarks) all[name] = false;
   }
 

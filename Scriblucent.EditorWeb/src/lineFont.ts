@@ -4,10 +4,9 @@ import { Plugin, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { NoteFontStep } from './noteFont';
 import { noteOptions, sizeOf } from './options';
-import { HeadingScale } from './textBlocks';
+import { defaultHeadingScale } from './textBlocks';
 
 const styleOf = (node: PMNode) => node.marks.find(mark => mark.type.name === 'textStyle')?.attrs;
-const scaleOf = (block: PMNode): number => HeadingScale[block.attrs.level - 1] ?? 1;
 /** Drawn in a size of their own, relative to the words around them. */
 const Relative = ['code', 'subscript', 'superscript'];
 
@@ -26,7 +25,9 @@ export function lineFont(block: PMNode): { fontSize?: string; fontFamily?: strin
     plain.push([offset, offset + child.nodeSize]);
     unsized ||= child.marks.some(mark => Relative.includes(mark.type.name));
   });
-  const smaller = size < noteOptions.fontSize * scaleOf(block) && !(plain.length && unsized);
+  // Heading sizes can change without a document transaction. Keep mixed runs relative
+  // to the live heading scale even if today's explicit size is larger than the heading.
+  const smaller = size < (block.type.name === 'heading' ? Infinity : noteOptions.fontSize) && !(plain.length && unsized);
   if (!smaller && !family) return null;
   return { ...(smaller && { fontSize: `${size}px` }), ...(family && { fontFamily: family }), plain: smaller ? plain : [] };
 }
@@ -36,8 +37,10 @@ function plainWords(doc: PMNode, first = 0, last = doc.childCount - 1): Decorati
   const found: Decoration[] = [];
   const look = (node: PMNode, at: number) => {
     if (!node.isTextblock) node.forEach((child, offset) => look(child, at + offset + 1));
-    else for (const [from, to] of lineFont(node)?.plain ?? [])
-      found.push(Decoration.inline(at + 1 + from, at + 1 + to, { style: `font-size: calc(${scaleOf(node)} * var(--note-size))` }));
+    else for (const [from, to] of lineFont(node)?.plain ?? []) {
+      const scale = node.type.name === 'heading' ? `var(--heading-scale, ${defaultHeadingScale(node.attrs.level)})` : '1';
+      found.push(Decoration.inline(at + 1 + from, at + 1 + to, { style: `font-size: calc(${scale} * var(--note-size))` }));
+    }
   };
   doc.forEach((block, at, index) => { if (index >= first && index <= last) look(block, at); });
   return found;

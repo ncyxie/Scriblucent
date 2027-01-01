@@ -188,6 +188,7 @@ public class UiUnificationTests
     [InlineData("Light", "ChromeComboBoxStyle")]
     [InlineData("Dark", "InsetComboBoxStyle")]
     [InlineData("Light", "EditableComboBoxStyle")]
+    [InlineData("Dark", "InsetEditableComboBoxStyle")]
     [InlineData("Dark", "SetSelectorComboBoxStyle")]
     [InlineData("Light", "FeatureToolbarComboBoxStyle")]
     public void Dropdown_keeps_its_viewport_while_scrolling_and_remeasures_on_reopen(string theme, string style) => Sta(() =>
@@ -220,6 +221,27 @@ public class UiUnificationTests
         combo.IsDropDownOpen = false; Pump();
     });
 
+    [Fact]
+    public void Dropdown_starts_on_wheel_input_and_keeps_the_full_distance_of_a_burst() => Sta(() =>
+    {
+        var combo = new ComboBox { Width = 180, MaxDropDownHeight = 160, ItemsSource = Enumerable.Range(0, 100).ToArray(), SelectedIndex = 0 };
+        using var host = new Host(new Grid { Children = { combo } });
+        combo.IsDropDownOpen = true; Pump(200);
+        var popup = (System.Windows.Controls.Primitives.Popup)combo.Template.FindName("PART_Popup", combo);
+        var viewer = Visuals(popup.Child).OfType<ScrollViewer>().First();
+        void Wheel() => viewer.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, -120)
+            { RoutedEvent = Mouse.PreviewMouseWheelEvent, Source = viewer });
+        Wheel();
+        var first = SmoothScrollCompositor.GetVisualOffset(viewer, Orientation.Vertical);
+        Assert.InRange(first, 1, viewer.ViewportHeight * .23 - 1);
+        Wheel();
+        Assert.Equal(first, SmoothScrollCompositor.GetVisualOffset(viewer, Orientation.Vertical));
+        Until(() => !SmoothScrollCompositor.IsActive(viewer));
+        Assert.InRange(Math.Abs(viewer.VerticalOffset - 2 * .23 * viewer.ViewportHeight), 0, 1);
+        Assert.Equal(0, combo.SelectedIndex);
+        combo.IsDropDownOpen = false;
+    });
+
     private static IEnumerable<DependencyObject> Visuals(DependencyObject root)
     {
         yield return root;
@@ -232,9 +254,11 @@ public class UiUnificationTests
         Exception? failure = null;
         var thread = new Thread(() =>
         {
+            var previous = MotionPolicy.Preference;
+            var systemOff = (bool)typeof(MotionPolicy).GetField("_systemOff", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
             try { MotionPolicy.Configure(MotionPreference.Full, false); action(); }
             catch (Exception e) { failure = e; }
-            finally { MotionPolicy.Configure(MotionPreference.Off, false); Dispatcher.CurrentDispatcher.InvokeShutdown(); }
+            finally { MotionPolicy.Configure(previous, systemOff); Dispatcher.CurrentDispatcher.InvokeShutdown(); }
         });
         thread.SetApartmentState(ApartmentState.STA); thread.Start(); Assert.True(thread.Join(TimeSpan.FromSeconds(30)));
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();

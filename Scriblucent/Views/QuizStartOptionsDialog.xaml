@@ -26,7 +26,7 @@
                         <controls:InlineValidationPresenter x:Name="TimeValidationText" Text="{Binding [QuizTimeLimitValidation], Source={StaticResource Loc}}" Margin="20,0,0,0"/>
                     </StackPanel>
                 </motion:LayoutRevealHost>
-                <controls:SettingRow Title="{Binding [QuizPassingScore], Source={StaticResource Loc}}"><ComboBox x:Name="PassingScoreBox" Style="{StaticResource SettingComboBoxStyle}"/></controls:SettingRow>
+                <controls:SettingRow Title="{Binding [QuizPassingScore], Source={StaticResource Loc}}"><ComboBox x:Name="PassingScoreBox" Style="{StaticResource PercentComboBoxStyle}"/></controls:SettingRow>
                 <controls:SettingRow Title="{Binding [QuizShuffleQuestionsLabel], Source={StaticResource Loc}}"><CheckBox x:Name="ShuffleQuestionsCheckBox" Style="{StaticResource SettingsSwitchStyle}"/></controls:SettingRow>
                 <controls:SettingRow Title="{Binding [QuizShuffleOptionsLabel], Source={StaticResource Loc}}"><CheckBox x:Name="ShuffleOptionsCheckBox" Style="{StaticResource SettingsSwitchStyle}"/></controls:SettingRow>
                 <controls:SettingRow Title="{Binding [QuizPartialCreditLabel], Source={StaticResource Loc}}"><CheckBox x:Name="PartialCreditCheckBox" Style="{StaticResource SettingsSwitchStyle}"/></controls:SettingRow>

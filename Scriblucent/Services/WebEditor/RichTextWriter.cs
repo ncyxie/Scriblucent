@@ -152,7 +152,10 @@ internal sealed class RichTextWriter
     // ---- paragraphs
 
     private void Heading(JsonObject block, int level, Place place)
-        => Paragraph(block, place with { Bold = true }, _size * ScribDocFlowBuilder.HeadingScale[Math.Clamp(level, 1, 6) - 1], _size * 0.5, _size * 0.15);
+    {
+        var style = AppSettingsService.Load().Heading(Math.Clamp(level, 1, 6));
+        Paragraph(block, place with { Bold = style.Bold, Color = Rgb(style.Color) ?? place.Color }, style, _size * 0.5, _size * 0.15);
+    }
 
     /// <summary>A paragraph of the app's own words: a callout's title, a block of code.</summary>
     private void Line(string text, Place place, double before, double after, string? font = null, double? size = null, bool italic = false)
@@ -163,13 +166,13 @@ internal sealed class RichTextWriter
         End();
     }
 
-    private void Paragraph(JsonObject block, Place place, double? headingSize = null, double before = 0, double after = 0)
+    private void Paragraph(JsonObject block, Place place, Models.NoteHeadingStyle? heading = null, double before = 0, double after = 0)
     {
         var attrs = Attrs(block);
-        var size = headingSize ?? _size;
-        var family = _family;
+        var size = heading is null ? _size : _size * heading.SizePercent / 100;
+        var family = heading?.FontFamily ?? _family;
         var children = Children(block).ToList();
-        var bold = place.Bold; var italic = false;
+        var bold = place.Bold; var italic = heading?.Italic == true;
         if (children.Count == 0)
             foreach (var mark in (attrs?["emptyMarks"] as JsonArray ?? []).OfType<JsonObject>())
             {
@@ -187,7 +190,8 @@ internal sealed class RichTextWriter
         }
         Start(place with { Left = place.Left + Twips(Math.Max(0, ScribDoc.Number(attrs?["indent"]) ?? 0)), Align = ScribDoc.Text(attrs?["textAlign"]) ?? place.Align }, Twips(ScribDoc.Number(attrs?["firstLineIndent"]) ?? 0), shape);
         Look(place with { Bold = bold }, family, size, italic);
-        foreach (var node in children) Inline(node, size);
+        if (heading?.Underline == true) _body.Append(@"\ul ");
+        foreach (var node in children) Inline(node, size, family);
         End();
     }
 
@@ -236,7 +240,7 @@ internal sealed class RichTextWriter
         => (node["marks"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(mark => ScribDoc.Text(mark["type"]) == "textStyle") is { } style ? Attrs(style) : null;
     private static string? Family(JsonObject? style) => ScribDoc.Text(style?["fontFamily"]) is { Length: > 0 } family ? family : null;
 
-    private void Inline(JsonObject node, double size)
+    private void Inline(JsonObject node, double size, string inheritedFamily)
     {
         switch (ScribDoc.Text(node["type"]))
         {
@@ -267,7 +271,7 @@ internal sealed class RichTextWriter
                 case "highlight" when Rgb(ScribDoc.Text(attrs?["color"])) is { } highlight:
                     look.Append(@"\chshdng0\chcbpat").Append(Color(highlight)).Append(@"\cb").Append(Color(highlight)); break;
                 case "textStyle":
-                    if (Family(attrs) is { } family && family != _family) look.Append(@"\f").Append(Font(family));
+                    if (Family(attrs) is { } family && family != inheritedFamily) look.Append(@"\f").Append(Font(family));
                     if (ScribDocFlowBuilder.FontSize(attrs?["fontSize"]) is { } own && own != size) look.Append(@"\fs").Append(HalfPoints(own));
                     if (Rgb(ScribDoc.Text(attrs?["color"])) is { } color) look.Append(@"\cf").Append(Color(color));
                     if (ScribDoc.Text(attrs?["fontWeight"]) == "normal") look.Append(@"\b0");

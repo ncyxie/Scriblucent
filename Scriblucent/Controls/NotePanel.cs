@@ -124,6 +124,7 @@ internal sealed class NotePanel : Border
         root.Children.Add(_host);
         root.SizeChanged += (_, _) => Fit();
         ThemeManager.ThemeChanged += OnLook;
+        AppSettingsService.HeadingStylesChanged += OnLook;
         MotionPolicy.Changed += OnMotion;
         LocalizationService.CultureChanged += OnLook;
         bar.Relinked += OnRelinked;
@@ -333,6 +334,7 @@ internal sealed class NotePanel : Border
         _settled.TrySetResult();
         _bar.Relinked -= OnRelinked;
         ThemeManager.ThemeChanged -= OnLook;
+        AppSettingsService.HeadingStylesChanged -= OnLook;
         MotionPolicy.Changed -= OnMotion;
         LocalizationService.CultureChanged -= OnLook;
         DropPage();

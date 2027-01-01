@@ -186,10 +186,6 @@ internal static class ScribDocFlowBuilder
         _ => null
     };
 
-    /// <summary>Heading 1-6 as the page shows them: the note's font, bold, at the page's sizes
-    /// (editor.css); the sixth in the secondary text colour.</summary>
-    internal static readonly double[] HeadingScale = [1.6, 1.35, 1.15, 1.05, 1, 0.9];
-
     private static Section BuildContainer(JsonObject block)
     {
         var section = new Section { Margin = new Thickness(0) };
@@ -214,9 +210,14 @@ internal static class ScribDocFlowBuilder
         var paragraph = BuildParagraph(block);
         var level = Math.Clamp(ScribDoc.Integer(Attrs(block)?["level"]) ?? 1, 1, 6);
         var size = _fontSize > 0 ? _fontSize : 14;
-        paragraph.FontSize = size * HeadingScale[level - 1];
-        if (level == 6 && !_portable && Application.Current?.TryFindResource("TextColorSecondary") is Brush secondary) paragraph.Foreground = secondary;
-        paragraph.FontWeight = FontWeights.Bold;
+        var style = AppSettingsService.Load().Heading(level);
+        paragraph.FontSize = size * style.SizePercent / 100;
+        if (style.FontFamily is { } family) paragraph.FontFamily = new FontFamily(family);
+        if (TryColor(style.Color) is { } color) paragraph.Foreground = new SolidColorBrush(color);
+        else if (level == 6 && !_portable && Application.Current?.TryFindResource("TextColorSecondary") is Brush secondary) paragraph.Foreground = secondary;
+        paragraph.FontWeight = style.Bold ? FontWeights.Bold : FontWeights.Normal;
+        if (style.Italic) paragraph.FontStyle = FontStyles.Italic;
+        if (style.Underline) paragraph.TextDecorations = TextDecorations.Underline;
         paragraph.Margin = new Thickness(paragraph.Margin.Left, size * 0.5, 0, size * 0.15);
         return paragraph;
     }

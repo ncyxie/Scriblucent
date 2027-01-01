@@ -22,12 +22,6 @@ public partial class NoteEditorWindow
             ? Color.FromArgb(ThemeManager.CurrentTheme == ThemeManager.DarkTheme ? (byte)55 : (byte)110, chosen.R, chosen.G, chosen.B) : chosen);
     }
 
-    // Fonts.SystemFontFamilies enumerates every installed font via OS interop (commonly
-    // 150-400+ on a real machine) - too expensive to redo on every NoteEditorWindow
-    // construction (i.e. every note opened). The installed font set doesn't change during a
-    // session, so compute the deduplicated, sorted name list once per process and reuse it.
-    private static List<string>? _cachedFontNames;
-
     internal static FontFamily CreateEditorFontFamily(string? primary)
     {
         var name = string.IsNullOrWhiteSpace(primary) ? DefaultEditorFontFamily : primary.Trim();
@@ -48,79 +42,15 @@ public partial class NoteEditorWindow
 
     private void InitializeEditorFormattingOptions()
     {
-        PopulateFontFamilyOptions();
-        PopulateFontSizeOptions();
-    }
-
-    private static List<string> GetOrBuildFontNames()
-    {
-        if (_cachedFontNames is { } cached)
-            return cached;
-
-        var fontNames = new List<string>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        void AddFontName(string? fontName)
-        {
-            if (string.IsNullOrWhiteSpace(fontName))
-                return;
-
-            if (!seen.Add(fontName))
-                return;
-
-            fontNames.Add(fontName);
-        }
-
-        foreach (var fontName in PreferredFontFamilyOptions)
-            AddFontName(fontName);
-
-        foreach (var fontFamily in Fonts.SystemFontFamilies
-                     .Select(fontFamily => fontFamily.Source)
-                     .OrderBy(fontName => fontName, StringComparer.CurrentCultureIgnoreCase))
-        {
-            AddFontName(fontFamily);
-        }
-
-        _cachedFontNames = fontNames;
-        return fontNames;
-    }
-
-    private void PopulateFontFamilyOptions()
-    {
-        FontFamilyBox.Items.Clear();
-        _fontFamilyItemsByName.Clear();
-        foreach (var fontName in PreferredFontFamilyOptions)
-        {
-            var item = CreateEditorComboBoxItem(fontName);
-            FontFamilyBox.Items.Add(item);
-            _fontFamilyItemsByName[fontName] = item;
-        }
+        _fontFamilies.Add(FontFamilyChoices.Preferred);
         FontFamilyBox.DropDownOpened += PopulateInstalledFontFamilies;
+        PopulateFontSizeOptions();
     }
 
     private void PopulateInstalledFontFamilies(object? sender, EventArgs e)
     {
         FontFamilyBox.DropDownOpened -= PopulateInstalledFontFamilies;
-        var syncing = _isSyncingFontSelectors;
-        _isSyncingFontSelectors = true;
-        try
-        {
-            var selected = FontFamilyBox.SelectedItem;
-            // Reuse the selected/preferred items; never replace the current selection.
-            var items = GetOrBuildFontNames().Select(name =>
-                _fontFamilyItemsByName.TryGetValue(name, out var item) ? item : CreateEditorComboBoxItem(name)).ToList();
-            foreach (var existing in FontFamilyBox.Items.OfType<ComboBoxItem>())
-                if (!items.Contains(existing)) items.Add(existing);
-            FontFamilyBox.Items.Clear();
-            _fontFamilyItemsByName.Clear();
-            foreach (var item in items)
-            {
-                FontFamilyBox.Items.Add(item);
-                _fontFamilyItemsByName[item.Content.ToString()!] = item;
-            }
-            FontFamilyBox.SelectedItem = selected;
-        }
-        finally { _isSyncingFontSelectors = syncing; }
+        _fontFamilies.Add(FontFamilyChoices.ForNotes);
     }
 
     private void PopulateFontSizeOptions()
@@ -159,7 +89,7 @@ public partial class NoteEditorWindow
         if (_isSyncingFontSelectors)
             return;
 
-        if (!TryGetSelectedComboBoxContent(FontFamilyBox, out var fontName))
+        if (FontFamilyBox.SelectedItem is not string fontName)
             return;
 
         ApplyEditorFontFamily(fontName);
@@ -324,7 +254,7 @@ public partial class NoteEditorWindow
             }
             else
             {
-                SelectOrAddFontFamilyItem(typography.FontFamily);
+                _fontFamilies.Select(typography.FontFamily);
             }
 
             if (typography.HasMixedFontSize)
@@ -362,17 +292,6 @@ public partial class NoteEditorWindow
         return !string.IsNullOrWhiteSpace(content);
     }
 
-    private void SelectOrAddFontFamilyItem(string fontFamily)
-    {
-        if (TrySelectFontFamilyItem(fontFamily))
-            return;
-
-        var item = CreateEditorComboBoxItem(fontFamily);
-        FontFamilyBox.Items.Add(item);
-        _fontFamilyItemsByName[fontFamily] = item;
-        FontFamilyBox.SelectedItem = item;
-    }
-
     private void SelectOrAddFontSizeItem(double fontSize)
     {
         var content = FormatFontSize(fontSize);
@@ -406,24 +325,6 @@ public partial class NoteEditorWindow
         _fontSizeItemsByContent[content] = item;
         _transientFontSizeItem = item;
         FontSizeBox.SelectedItem = item;
-    }
-
-    private bool TrySelectFontFamilyItem(string fontFamily)
-    {
-        if (TryGetSelectedComboBoxContent(FontFamilyBox, out var current)
-            && string.Equals(current, fontFamily, StringComparison.OrdinalIgnoreCase)
-            && FontFamilyBox.SelectedIndex >= 0)
-        {
-            return true;
-        }
-
-        if (!_fontFamilyItemsByName.TryGetValue(fontFamily, out var item))
-            return false;
-
-        if (!ReferenceEquals(FontFamilyBox.SelectedItem, item))
-            FontFamilyBox.SelectedItem = item;
-
-        return true;
     }
 
     private bool TrySelectFontSizeItem(string content)

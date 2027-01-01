@@ -7,7 +7,7 @@ import { captionText } from './pictures';
 import { pictureLayout } from './pictureView';
 import { noteOptions } from './options';
 import { validatedDocument } from './documentValidation';
-import { HeadingScale } from './textBlocks';
+import { headingLevel, headingScale } from './textBlocks';
 import { markPastedFormulas } from './mathPaste';
 import { FormattingStep } from './paragraphs';
 import { copiedPart } from './pasteHtml';
@@ -18,7 +18,9 @@ import { footnotesOf, withoutFootnoteList } from './footnotes';
 export function selectionFragment(editor: Editor) {
   const inherit = (node: PMNode, size=noteOptions.fontSize): PMNode => {
     if(node.type.name==='codeBlock')return node; // Its schema deliberately excludes text marks.
-    if(node.type.name==='heading')size*=HeadingScale[Math.min(6,Math.max(1,node.attrs.level))-1];
+    // Keep headings semantic in the private fragment. Only external HTML needs the
+    // inherited style written out, otherwise pasting would pin the current preferences.
+    if (node.type.name === 'heading' || node.type.name === 'toggleTitle') return node;
     if (node.type.name === 'mathBlock')
       return node.attrs.fontSize ? node : node.type.create({ ...node.attrs, fontSize: `${size}px` });
     if (node.isText || node.type.name === 'image' || node.type.name === 'mathInline') {
@@ -42,7 +44,8 @@ export function selectionFragment(editor: Editor) {
   const parent = editor.state.selection.$from.parent;
   let baseSize = noteOptions.fontSize;
   if (selected.content.childCount > 0 && selected.content.firstChild!.isInline) {
-    if (parent.type.name === 'heading') baseSize *= HeadingScale[Math.min(6, Math.max(1, parent.attrs.level)) - 1];
+    const { $from } = editor.state.selection;
+    baseSize *= headingScale(headingLevel(parent, $from.depth > 1 ? $from.node(-1) : null));
     selected = new Slice(Fragment.from(editor.schema.nodes.paragraph.create(null, selected.content)), 1, 1);
   }
   const slice = new Slice(Fragment.fromArray(Array.from({length:selected.content.childCount},(_,i)=>inherit(selected.content.child(i),baseSize))),selected.openStart,selected.openEnd);
@@ -59,6 +62,18 @@ export function selectionFragment(editor: Editor) {
   const wrapper=document.createElement('div'),write=DOMSerializer.fromSchema(editor.schema);
   wrapper.append(write.serializeFragment(slice.content));
   writeEmbeds(wrapper,editor.schema);
+  for (const title of wrapper.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6,[data-toggle-title]')) {
+    const level = Number(title.hasAttribute('data-toggle-title')
+      ? title.closest<HTMLElement>('[data-note-toggle]')?.dataset.level : title.tagName.slice(1));
+    if (!level) continue;
+    const heading = noteOptions.headingStyles[level];
+    title.style.fontSize = `${noteOptions.fontSize * headingScale(level)}px`;
+    title.style.fontFamily = heading?.fontFamily ?? noteOptions.fontFamily;
+    title.style.fontWeight = heading?.bold === false ? 'normal' : 'bold';
+    if (heading?.italic) title.style.fontStyle = 'italic';
+    if (heading?.underline) title.style.textDecoration = 'underline';
+    if (heading?.color) title.style.color = heading.color;
+  }
   // Elsewhere footnotes are a number and, at the end, their words.
   const number=(id:string)=>String(footnotes.findIndex(note=>note.attrs.id===id)+1||'');
   for(const ref of wrapper.querySelectorAll<HTMLElement>('sup[data-footnote-ref]')) {ref.textContent=number(ref.dataset.footnoteRef!);ref.removeAttribute('data-footnote-ref');}

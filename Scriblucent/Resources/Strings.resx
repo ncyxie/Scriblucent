@@ -117,6 +117,13 @@
   <data name="MeasurementUnitImperial" xml:space="preserve"><value>Imperial (inches)</value></data>
   <data name="MeasurementUnitMetric" xml:space="preserve"><value>Metric (centimeters)</value></data>
   <data name="DefaultNoteTemplate" xml:space="preserve"><value>Default template</value></data>
+  <data name="NoteHeadings" xml:space="preserve"><value>Headings</value></data>
+  <data name="NoteHeadingsHint" xml:space="preserve"><value>Choose a heading in the preview to change it in all notes, including collapsible sections.</value></data>
+  <data name="HeadingRelativeSize" xml:space="preserve"><value>Relative to body text</value></data>
+  <data name="HeadingNoteFont" xml:space="preserve"><value>Use note font</value></data>
+  <data name="HeadingBodySample" xml:space="preserve"><value>Body text</value></data>
+  <data name="ResetHeading" xml:space="preserve"><value>Reset heading</value></data>
+  <data name="ResetAllHeadings" xml:space="preserve"><value>Reset all headings</value></data>
   <data name="DefaultNoteTemplateDescription" xml:space="preserve"><value>The page every new note opens on. Notes already written keep their own.</value></data>
   <data name="PasteChoiceDescription" xml:space="preserve"><value>For text copied with its own font and style. The other way stays in the menu.</value></data>
   <data name="PasteKeepFormatting" xml:space="preserve"><value>Paste with formatting</value></data>

@@ -47,12 +47,8 @@ namespace Scriblucent.Views
         private static readonly double[] DefaultNoteFontSizes = [8, 9, 10, 11, 12, 14, 15, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
         private static readonly double[] DefaultNoteLineSpacings = [1.0, 1.15, 1.5, 2.0];
         private static readonly double[] DefaultNoteIndentSizes = [24, 48, 72, 96, 120, 144];
-        private static readonly string[] PreferredTemplateFonts =
-        [
-            "Calibri", "Aptos", "Segoe UI", "Arial", "Times New Roman", "Verdana", "Tahoma",
-            "Georgia", "Trebuchet MS", "Cambria", "Garamond", "Consolas", "Courier New"
-        ];
-        private static List<string>? _templateFontNames;
+        private readonly Controls.FontFamilyChoices _templateFonts;
+        private readonly Controls.FontFamilyChoices _headingFonts;
         private static Task<List<string>>? _templateFontNamesTask;
         private bool _isLoadingTemplateFonts;
         private bool _isDownloading;
@@ -65,6 +61,8 @@ namespace Scriblucent.Views
         public SettingsPanel()
         {
             InitializeComponent();
+            _templateFonts = new(DefaultNoteFontFamilyBox);
+            _headingFonts = new(HeadingFont);
             UiMotion.ConfigurePopupsForElement(this);
             _overlayAnimator = OverlayPanelAnimator.Bind(this, OverlayDim, PanelMotionHost, BackdropSnapshot, ScrimHost, HideAnimated);
             AiModels.Chosen += () => Change(settings => settings.AiModelKey = AiModels.Picked.Key);
@@ -150,6 +148,7 @@ namespace Scriblucent.Views
                 MotionPreferenceBox.SelectedIndex = (int)(settings.AnimationPreference ?? (settings.ReduceAnimations ? MotionPreference.Reduced : MotionPreference.Full));
 
                 PopulateDefaultNoteTemplate(settings);
+                if (HeadingEditor.IsVisible) ShowHeading();
                 AutoFormatListsCheckBox.IsChecked = settings.AutoFormatLists;
                 MarkdownShortcutsCheckBox.IsChecked = settings.MarkdownShortcuts;
                 PagesPeekOnEdgeCheckBox.IsChecked = settings.PagesPeekOnEdge;
@@ -291,12 +290,10 @@ namespace Scriblucent.Views
                 {
                     // Useful choices are immediate; discovering every installed font can be
                     // slow on a cold system and must not block all input when Settings opens.
-                    foreach (var fontName in PreferredTemplateFonts)
-                        DefaultNoteFontFamilyBox.Items.Add(new ComboBoxItem { Content = fontName });
+                    _templateFonts.Add(Controls.FontFamilyChoices.Preferred);
                 }
 
-                var font = string.IsNullOrWhiteSpace(settings.PreferredFontFamily) ? "Calibri" : settings.PreferredFontFamily;
-                SelectOrInsertComboContent(DefaultNoteFontFamilyBox, font);
+                _templateFonts.Select(string.IsNullOrWhiteSpace(settings.PreferredFontFamily) ? "Calibri" : settings.PreferredFontFamily);
 
                 if (DefaultNoteFontSizeBox.Items.Count == 0)
                 {
@@ -338,7 +335,7 @@ namespace Scriblucent.Views
         private void SaveDefaultNoteTemplate()
         {
             if (_isApplyingSettings
-                || DefaultNoteFontFamilyBox?.SelectedItem is not ComboBoxItem fontItem
+                || DefaultNoteFontFamilyBox?.SelectedItem is not string fontName
                 || DefaultNoteFontSizeBox?.SelectedItem is not ComboBoxItem sizeItem
                 || DefaultNoteLineSpacingBox?.SelectedItem is not ComboBoxItem spacingItem
                 || DefaultNoteIndentBox?.SelectedItem is not ComboBoxItem indentItem)
@@ -346,13 +343,14 @@ namespace Scriblucent.Views
 
             Change(settings =>
             {
-                settings.PreferredFontFamily = fontItem.Content?.ToString() ?? "Calibri";
+                settings.PreferredFontFamily = fontName;
                 settings.NewNoteFontSize = TemplateTag(sizeItem, 15);
                 settings.NewNoteLineSpacing = TemplateTag(spacingItem, 1.5);
                 settings.PreferredIndentSize = TemplateTag(indentItem, 48);
             });
             if (Application.Current?.MainWindow?.DataContext is MainViewModel mainViewModel)
                 mainViewModel.Notes.ForgetTemplate();
+            if (HeadingEditor.IsVisible) ShowHeading();
         }
 
         private async Task PopulateTemplateFontNamesAsync()
@@ -361,21 +359,11 @@ namespace Scriblucent.Views
             _isLoadingTemplateFonts = true;
             try
             {
-                _templateFontNamesTask ??= Task.Run(TemplateFontNames);
+                _templateFontNamesTask ??= Task.Run(() => Controls.FontFamilyChoices.ForNotes.ToList());
                 var names = await _templateFontNamesTask;
                 if (!IsLoaded || !IsVisible || _overlayAnimator.IsClosing) return;
-                var present = DefaultNoteFontFamilyBox.Items.OfType<ComboBoxItem>()
-                    .Select(item => item.Content?.ToString() ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);
-                foreach (var batch in names.Where(name => !present.Contains(name)).Chunk(24))
-                {
-                    if (!IsLoaded || !IsVisible || _overlayAnimator.IsClosing) break;
-                    await Dispatcher.InvokeAsync(() =>
-                    {
-                        if (!IsLoaded || !IsVisible || _overlayAnimator.IsClosing) return;
-                        foreach (var name in batch)
-                            if (present.Add(name)) DefaultNoteFontFamilyBox.Items.Add(new ComboBoxItem { Content = name });
-                    }, DispatcherPriority.Background);
-                }
+                _templateFonts.Add(names);
+                if (HeadingEditor.IsVisible) _headingFonts.Add(names);
             }
             catch (Exception error)
             {
@@ -384,46 +372,6 @@ namespace Scriblucent.Views
                 if (_templateFontNamesTask?.IsFaulted == true) _templateFontNamesTask = null;
             }
             finally { _isLoadingTemplateFonts = false; }
-        }
-
-        private static List<string> TemplateFontNames()
-        {
-            if (_templateFontNames is { } cached)
-                return cached;
-
-            var names = new List<string>();
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var fontName in PreferredTemplateFonts)
-            {
-                if (seen.Add(fontName))
-                    names.Add(fontName);
-            }
-
-            foreach (var fontFamily in Fonts.SystemFontFamilies
-                         .Select(fontFamily => fontFamily.Source)
-                         .OrderBy(name => name, StringComparer.CurrentCultureIgnoreCase))
-            {
-                if (!string.IsNullOrWhiteSpace(fontFamily) && seen.Add(fontFamily))
-                    names.Add(fontFamily);
-            }
-
-            _templateFontNames = names;
-            return names;
-        }
-
-        private static void SelectOrInsertComboContent(ComboBox comboBox, string content)
-        {
-            foreach (var item in comboBox.Items.OfType<ComboBoxItem>())
-            {
-                if (!string.Equals(item.Content?.ToString(), content, StringComparison.OrdinalIgnoreCase))
-                    continue;
-                comboBox.SelectedItem = item;
-                return;
-            }
-
-            var added = new ComboBoxItem { Content = content };
-            comboBox.Items.Insert(0, added);
-            comboBox.SelectedItem = added;
         }
 
         private static void SelectOrInsertComboTag(ComboBox comboBox, double value, string content)

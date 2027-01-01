@@ -7,6 +7,7 @@ import { NoteRuleSettings, noteExtensions } from './extensions';
 import { clearFormatting, setFontSize, setNoteFont } from './keymap';
 import { followText, givenFont, noteFontOf, NoteFontStep, showNoteFont, type NoteFont } from './noteFont';
 import { noteOptions, onFontLineRequest, setFontLines, type EditorOptions } from './options';
+import { showHeadings } from './textBlocks';
 import { FormattingStep, rescaleIndents, setLineSpacing, withNoteLineSpacing } from './paragraphs';
 import { applyList, changeListLevel, normalizeLists, pasteListText, refreshListLayout, removeLists, runListEdit, setNumbering, toggleCheckbox, withFreshListIds, type ListKind } from './lists';
 import { removeLink, selectLink, setLink } from './links';
@@ -285,11 +286,14 @@ function queueSelectionState() {
 
 function applyOptions(options: EditorOptions) {
   const spelling = noteOptions.spellCheck;
+  const headingsChanged = options.headingStyles !== undefined &&
+    JSON.stringify(options.headingStyles) !== JSON.stringify(noteOptions.headingStyles);
   const contextChanged = options.noteId !== undefined && options.noteId !== noteOptions.noteId
     || options.menuStrings !== undefined && JSON.stringify(options.menuStrings) !== JSON.stringify(noteOptions.menuStrings);
   Object.assign(noteOptions, Object.fromEntries(Object.entries(options)
     .filter(([key, value]) => key !== 'theme' && key !== 'fontLines' && value !== undefined && value !== null)));
   if (options.fontLines) setFontLines(options.fontLines);
+  if (headingsChanged) showHeadings();
   const root = document.documentElement.style;
   for (const [name, value] of Object.entries(options.theme ?? {})) root.setProperty(`--${name}`, value);
   // The open note knows its own letters; the app hears of a change in them a moment later.
@@ -305,6 +309,7 @@ function applyOptions(options: EditorOptions) {
   scrollbars.refresh();
   if (contextChanged) document.dispatchEvent(new Event('note-options'));
   if (editor && !loading) {
+    if (headingsChanged) queueSelectionState();
     relayout();
     scheduleCounts();
     if (noteOptions.spellCheck !== spelling) resetSpelling(editor, noteOptions.spellCheck);

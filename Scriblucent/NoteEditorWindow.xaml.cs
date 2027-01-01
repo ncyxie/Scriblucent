@@ -38,8 +38,7 @@ namespace Scriblucent
         private bool _isSyncingFontSelectors;
         private bool _isLoadingDocument;
         private bool _isFontPanelOpen;
-        private readonly Dictionary<string, ComboBoxItem> _fontFamilyItemsByName =
-            new(StringComparer.OrdinalIgnoreCase);
+        private readonly Controls.FontFamilyChoices _fontFamilies;
         private readonly Dictionary<string, ComboBoxItem> _fontSizeItemsByContent =
             new(StringComparer.Ordinal);
         private ComboBoxItem? _transientFontSizeItem;
@@ -61,22 +60,6 @@ namespace Scriblucent
         private const double StatusIndicatorExpandedHeight = 24;
         private static readonly double[] WordFontSizes = [8, 9, 10, 11, 12, 14, 15, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
         private static readonly double[] WordIndentSizes = [24, 48, 72, 96, 120, 144];
-        private static readonly string[] PreferredFontFamilyOptions =
-        [
-            "Calibri",
-            "Aptos",
-            "Segoe UI",
-            "Arial",
-            "Times New Roman",
-            "Verdana",
-            "Tahoma",
-            "Georgia",
-            "Trebuchet MS",
-            "Cambria",
-            "Garamond",
-            "Consolas",
-            "Courier New"
-        ];
 
         public NoteEditorWindow()
         {
@@ -90,6 +73,7 @@ namespace Scriblucent
             FontButton.ToolTipOpening += FontButton_ToolTipOpening;
             // Note editors are hosted inside EditorWorkspaceWindow (never shown as their own
             // window). Do not attach ShellWindowChrome here — that would nest a second caption.
+            _fontFamilies = new(FontFamilyBox);
             InitializeEditorFormattingOptions();
             OpeningStage?.Invoke("formatting choices ready");
             InitializeEditorUiPreferences();
@@ -110,6 +94,7 @@ namespace Scriblucent
             ShowConvert();
 
             ThemeManager.ThemeChanged += ThemeManager_ThemeChanged;
+            AppSettingsService.HeadingStylesChanged += OnHeadingStylesChanged;
             OpeningStage?.Invoke("native constructor ready");
         }
 
@@ -173,6 +158,7 @@ namespace Scriblucent
             RootGrid.PreviewKeyDown -= RootGrid_PreviewKeyDown;
             FontButton.ToolTipOpening -= FontButton_ToolTipOpening;
             ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
+            AppSettingsService.HeadingStylesChanged -= OnHeadingStylesChanged;
             StudyRun.CurrentChanged -= ShowConvert;
             AiFeatureGate.Changed -= OnAiSwitched;
         }

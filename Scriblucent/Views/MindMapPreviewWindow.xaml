@@ -75,8 +75,17 @@
         <Border x:Name="FontPanel" Style="{StaticResource EditorToolRowStyle}" Visibility="Collapsed">
             <WrapPanel>
                 <ComboBox x:Name="FontFamilyBox" Width="{StaticResource Control.Width.FontFamily}" Margin="0,2,6,2" Style="{StaticResource EditorToolComboBoxStyle}"
-                          SelectedValuePath="Tag" IsTextSearchEnabled="True" SelectionChanged="FontFamilyBox_SelectionChanged"
-                          AutomationProperties.Name="{Binding [FontLabel], Source={StaticResource Loc}}" ToolTip="{Binding SelectedItem.Content, RelativeSource={RelativeSource Self}}"/>
+                          SelectedValuePath="Value" DisplayMemberPath="Name" VirtualizingPanel.CacheLength="0"
+                          IsTextSearchEnabled="True" SelectionChanged="FontFamilyBox_SelectionChanged"
+                          AutomationProperties.Name="{Binding [FontLabel], Source={StaticResource Loc}}" ToolTip="{Binding SelectedItem.Name, RelativeSource={RelativeSource Self}}">
+                    <ComboBox.ItemContainerStyle>
+                        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource FeatureToolbarComboBoxItemStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Value}" Value="__mixed"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ComboBox.ItemContainerStyle>
+                </ComboBox>
                 <ComboBox behaviors:DropdownChoiceWidthBehavior.IsEnabled="True" x:Name="FontSizeBox" Margin="0,2,6,2" Style="{StaticResource EditorToolComboBoxStyle}"
                           SelectedValuePath="Tag" SelectionChanged="FontSizeBox_SelectionChanged"
                           AutomationProperties.Name="{Binding [SizeLabel], Source={StaticResource Loc}}" ToolTip="{Binding [SizeLabel], Source={StaticResource Loc}}">

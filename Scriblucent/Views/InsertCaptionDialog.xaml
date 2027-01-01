@@ -30,6 +30,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <ComboBox x:Name="LabelComboBox"
+                                  VirtualizingPanel.CacheLength="0"
                                   Style="{StaticResource InsetEditableComboBoxStyle}"
                                   IsTextSearchEnabled="False"
                                   SelectionChanged="Preview_Changed"

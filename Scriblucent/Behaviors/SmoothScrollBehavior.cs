@@ -21,6 +21,9 @@ public static class SmoothScrollBehavior
     // discontinuity with real (uneven) wheel input. Exponential smoothing has no "restart" -
     // current velocity carries over continuously and composes across variable frame deltas.
     private const double SmoothingRatePerMs = 0.014979; // ln(20)/200: ~95% settled after 200ms
+    // A dropdown should be ready for the next click shortly after the wheel stops.
+    private const double DropdownWheelSpeed = 2.5;
+    private const double DropdownFirstStepSeconds = 1.0 / 120.0;
     // Opening speed of one notch. The uncapped curve is fastest on frame one (the shove).
     // A longer gesture queues more distance and this ceiling rises with it, so a flick
     // speeds up without the flat cap that felt like lag.
@@ -169,6 +172,7 @@ public static class SmoothScrollBehavior
         public MouseButtonEventHandler? HorizontalBarMouseDownHandler;
 
         public bool NeedsAnimation => ImpulseActiveX || ImpulseActiveY;
+        public bool IsDropdownScroll => !ProgrammaticTarget && ScrollViewer.TemplatedParent is ComboBox;
     }
 
     private static void OnIsEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -435,7 +439,8 @@ public static class SmoothScrollBehavior
         if (deltaX == 0 && deltaY == 0)
             return;
 
-        if (!state.ImpulseActiveY && !state.ImpulseActiveX)
+        var starting = !state.NeedsAnimation;
+        if (starting)
             SyncFromViewer(state);
 
         if (ReducedMotionPreferences.ShouldDisableMotion)
@@ -453,6 +458,10 @@ public static class SmoothScrollBehavior
             AddImpulse(state, vertical: false, deltaX);
 
         EnsureAnimating(state);
+        // Queue the first small move with the wheel event so it makes the next layout.
+        // Subsequent notches only extend the target, even when several arrive in one frame.
+        if (starting && state.IsDropdownScroll)
+            Tick(state, DropdownFirstStepSeconds);
     }
 
     /// <summary>
@@ -688,7 +697,7 @@ public static class SmoothScrollBehavior
         if (e is not RenderingEventArgs re)
             return 1.0 / 60.0;
 
-        double deltaSeconds = 1.0 / 60.0;
+        var deltaSeconds = state.IsDropdownScroll ? DropdownFirstStepSeconds : 1.0 / 60.0;
         if (state.LastTickRenderingTime != TimeSpan.MinValue)
         {
             deltaSeconds = (re.RenderingTime - state.LastTickRenderingTime).TotalSeconds;
@@ -704,7 +713,8 @@ public static class SmoothScrollBehavior
         RefreshImpulseTargets(state);
 
         var compositorActive = SmoothScrollCompositor.IsActive(state.ScrollViewer);
-        var smoothing = 1.0 - Math.Exp(-SmoothingRatePerMs * deltaSeconds * 1000.0);
+        var motionSeconds = state.IsDropdownScroll ? deltaSeconds * DropdownWheelSpeed : deltaSeconds;
+        var smoothing = 1.0 - Math.Exp(-SmoothingRatePerMs * motionSeconds * 1000.0);
         var previousY = state.CurrentY;
         var dpi = VisualTreeHelper.GetDpi(state.ScrollViewer);
 
@@ -714,7 +724,7 @@ public static class SmoothScrollBehavior
                 state.CurrentY,
                 state.ImpulseTargetY,
                 smoothing,
-                state.ProgrammaticTarget ? double.PositiveInfinity : MaxWheelStep(state.ScrollViewer.ViewportHeight, state.ImpulseTargetY - state.CurrentY, deltaSeconds),
+                state.ProgrammaticTarget ? double.PositiveInfinity : MaxWheelStep(state.ScrollViewer.ViewportHeight, state.ImpulseTargetY - state.CurrentY, motionSeconds),
                 1 / dpi.DpiScaleY,
                 out state.ImpulseActiveY);
         }
@@ -725,7 +735,7 @@ public static class SmoothScrollBehavior
                 state.CurrentX,
                 state.ImpulseTargetX,
                 smoothing,
-                state.ProgrammaticTarget ? double.PositiveInfinity : MaxWheelStep(state.ScrollViewer.ViewportWidth, state.ImpulseTargetX - state.CurrentX, deltaSeconds),
+                state.ProgrammaticTarget ? double.PositiveInfinity : MaxWheelStep(state.ScrollViewer.ViewportWidth, state.ImpulseTargetX - state.CurrentX, motionSeconds),
                 1 / dpi.DpiScaleX,
                 out state.ImpulseActiveX);
         }

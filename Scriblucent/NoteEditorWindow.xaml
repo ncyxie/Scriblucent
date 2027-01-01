@@ -124,24 +124,13 @@
                                 <ComboBoxItem Tag="codeBlock" Content="{Binding [BlockStyleCode], Source={StaticResource Loc}}" />
                             </ComboBox>
                             <ComboBox x:Name="FontFamilyBox"
+                                VirtualizingPanel.CacheLength="0"
                                 Width="{StaticResource Control.Width.FontFamily}"
                                 Style="{StaticResource EditorToolComboBoxStyle}"
                                 SelectionChanged="FontFamilyBox_Changed"
                                 Margin="0,0,6,0"
                                 ToolTip="{Binding [FontLabel], Source={StaticResource Loc}}"
-                                AutomationProperties.Name="{Binding [FontLabel], Source={StaticResource Loc}}">
-                                <ComboBoxItem Content="Calibri" />
-                                <ComboBoxItem Content="Segoe UI" />
-                                <ComboBoxItem Content="Arial" />
-                                <ComboBoxItem Content="Times New Roman" />
-                                <ComboBoxItem Content="Verdana" />
-                                <ComboBoxItem Content="Tahoma" />
-                                <ComboBoxItem Content="Georgia" />
-                                <ComboBoxItem Content="Trebuchet MS" />
-                                <ComboBoxItem Content="Cambria" />
-                                <ComboBoxItem Content="Garamond" />
-                                <ComboBoxItem Content="Consolas" />
-                            </ComboBox>
+                                AutomationProperties.Name="{Binding [FontLabel], Source={StaticResource Loc}}"/>
                             <ComboBox behaviors:DropdownChoiceWidthBehavior.IsEnabled="True" x:Name="FontSizeBox"
                                 Style="{StaticResource EditorToolComboBoxStyle}"
                                 SelectionChanged="FontSizeBox_Changed"

@@ -116,6 +116,9 @@ public class AppSettings
 
     public string PreferredFontFamily { get; set; } = "Calibri";
 
+    public Dictionary<int, NoteHeadingStyle> HeadingStyles { get; set; } = [];
+    internal NoteHeadingStyle Heading(int level) => HeadingStyles.GetValueOrDefault(level) ?? NoteHeadingStyle.Default(level);
+
     /// <summary>The text size and line spacing notes had by default before they each kept their own.
     /// Still what such notes show, so nothing chosen for new notes ever changes an old one.</summary>
     public double PreferredFontSize { get; set; } = 14;
