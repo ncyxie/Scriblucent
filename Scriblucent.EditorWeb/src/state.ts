@@ -1,11 +1,20 @@
 import type { Editor } from '@tiptap/core';
-import type { Mark } from '@tiptap/pm/model';
+import type { Mark, Node as PMNode } from '@tiptap/pm/model';
 import { redoDepth, undoDepth } from '@tiptap/pm/history';
 import { imageState } from './pictures';
 import { noteOptions } from './options';
 import { listState } from './lists';
 import { blockTypeOf } from './styles';
 import { effectiveBold, tableState } from './tables';
+import { HeadingScale } from './textBlocks';
+
+function headingScale(block: PMNode | null | undefined, parent?: PMNode | null): number {
+  if (!block) return 1;
+  if (block.type.name === 'heading') return HeadingScale[block.attrs.level - 1] ?? 1;
+  if (block.type.name === 'toggleTitle' && parent?.type.name === 'toggle' && parent.attrs.level > 0)
+    return HeadingScale[parent.attrs.level - 1] ?? 1;
+  return 1;
+}
 
 const ToggleMarks = ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript'] as const;
 const SelectionTextLimit = 160;
@@ -47,13 +56,16 @@ export function toolbarState(editor: Editor): ToolbarState {
     if (size === undefined) size = nextSize; else if (size !== nextSize) mixedSize = true;
   };
 
-  const take = (marks: readonly Mark[], pos = from) => {
+  const effectiveSize = (style: Record<string, unknown> | undefined, scale: number) =>
+    (style?.fontSize as string | undefined) ?? `${scale === 1 ? noteOptions.fontSize : Math.round(noteOptions.fontSize * scale)}px`;
+
+  const take = (marks: readonly Mark[], pos = from, scale = 1) => {
     const names = new Set(marks.map(mark => mark.type.name));
     if (effectiveBold(state, marks, pos)) names.add('bold'); else names.delete('bold');
     for (const name of ToggleMarks) if (!names.has(name)) all[name] = false;
     const style = marks.find(mark => mark.type.name === 'textStyle')?.attrs;
     const nextFamily = (style?.fontFamily as string | undefined) ?? noteOptions.fontFamily;
-    const nextSize = (style?.fontSize as string | undefined) ?? `${noteOptions.fontSize}px`;
+    const nextSize = effectiveSize(style, scale);
     if (family === undefined) family = nextFamily; else if (family !== nextFamily) mixedFamily = true;
     takeSize(nextSize);
     if (!seen) {
@@ -65,11 +77,15 @@ export function toolbarState(editor: Editor): ToolbarState {
   };
 
   if (empty) {
-    take(state.storedMarks ?? $from.marks());
+    take(state.storedMarks ?? $from.marks(), from, headingScale($from.parent, $from.depth > 1 ? $from.node(-1) : null));
   } else {
-    doc.nodesBetween(from, to, (node, pos) => {
+    doc.nodesBetween(from, to, (node, pos, parent) => {
       if (hasText && mixedFamily && mixedSize && hasFormatting && ToggleMarks.every(name => !all[name])) return false;
-      if (node.isText) { hasText = true; take(node.marks, pos); }
+      if (node.isText) {
+        hasText = true;
+        const scale = headingScale(parent, parent?.type.name === 'toggleTitle' ? doc.resolve(pos).node(-1) : null);
+        take(node.marks, pos, scale);
+      }
       else if (node.type.name === 'mathInline' && pos >= from && pos + node.nodeSize <= to) {
         const style = node.marks.find(mark => mark.type.name === 'textStyle')?.attrs;
         takeSize((style?.fontSize as string | undefined) ?? `${noteOptions.fontSize}px`);
@@ -87,7 +103,8 @@ export function toolbarState(editor: Editor): ToolbarState {
       }
       return true;
     });
-    if (!seen && !hasInlineFormula && !hasBlockFormula) take($from.marks());
+    if (!seen && !hasInlineFormula && !hasBlockFormula)
+      take($from.marks(), from, headingScale($from.parent, $from.depth > 1 ? $from.node(-1) : null));
     else if (!seen) for (const name of ToggleMarks) all[name] = false;
   }
 

@@ -70,10 +70,11 @@ function withoutFontSize(marks: readonly Mark[]): readonly Mark[] {
   return changed ? next : marks;
 }
 
-function stripFontSize(content: Fragment): Fragment {
+export function stripFontSize(content: Fragment): Fragment {
   let changed = false;
   const children: PMNode[] = [];
   content.forEach(child => {
+    if (!child.isText) { children.push(child); return; }
     const marks = withoutFontSize(child.marks);
     if (marks !== child.marks) { changed = true; children.push(child.mark(marks)); }
     else children.push(child);
@@ -81,7 +82,7 @@ function stripFontSize(content: Fragment): Fragment {
   return changed ? Fragment.fromArray(children) : content;
 }
 
-function hasEmptyFontSize(node: PMNode): boolean {
+export function hasEmptyFontSize(node: PMNode): boolean {
   const empty = node.attrs.emptyMarks;
   return Array.isArray(empty) && empty.some((m: { type?: string; attrs?: { fontSize?: unknown } }) => m.type === 'textStyle' && m.attrs?.fontSize != null);
 }
@@ -111,8 +112,9 @@ function convert(schema: Schema, node: PMNode, target: BlockType): PMNode {
     if (node.type.name === 'heading' && node.attrs.level === level && sized === content && !hasEmptyFontSize(node)) return node;
     return schema.nodes.heading.create({ ...keep, level }, sized, node.marks);
   }
-  if (node.type.name === 'paragraph') return node;
-  return schema.nodes.paragraph.create(keep, content, node.marks);
+  const sized = stripFontSize(content);
+  if (node.type.name === 'paragraph' && sized === content && !hasEmptyFontSize(node)) return node;
+  return schema.nodes.paragraph.create(keep, sized, node.marks);
 }
 
 /**
@@ -136,10 +138,8 @@ export function applyBlockType(tr: Transaction, type: BlockType): boolean {
           if (type.startsWith('heading') || type === 'paragraph') {
             attrs = { ...node.attrs, level: type === 'paragraph' ? 0 : Number(type.slice(-1)) };
             changed ||= attrs.level !== node.attrs.level;
-            if (type.startsWith('heading')) {
-              const sized = stripFontSize(child.content);
-              if (sized !== child.content || hasEmptyFontSize(child)) next = child.type.create({ ...child.attrs, emptyMarks: null }, sized, child.marks);
-            }
+            const sized = stripFontSize(child.content);
+            if (sized !== child.content || hasEmptyFontSize(child)) next = child.type.create({ ...child.attrs, emptyMarks: null }, sized, child.marks);
           }
         }
         else if (child.isTextblock) next = type === 'quote' && child.type.name !== 'codeBlock' ? child : convert(schema, child, textType);

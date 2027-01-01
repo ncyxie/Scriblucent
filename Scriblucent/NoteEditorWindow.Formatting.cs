@@ -127,6 +127,7 @@ public partial class NoteEditorWindow
     {
         FontSizeBox.Items.Clear();
         _fontSizeItemsByContent.Clear();
+        _transientFontSizeItem = null;
         foreach (var fontSize in WordFontSizes)
         {
             var content = FormatFontSize(fontSize);
@@ -376,11 +377,34 @@ public partial class NoteEditorWindow
     {
         var content = FormatFontSize(fontSize);
         if (TrySelectFontSizeItem(content))
+        {
+            if (_transientFontSizeItem is { } stale && !ReferenceEquals(FontSizeBox.SelectedItem, stale))
+            {
+                if (stale.Content?.ToString() is { } staleKey) _fontSizeItemsByContent.Remove(staleKey);
+                FontSizeBox.Items.Remove(stale);
+                _transientFontSizeItem = null;
+            }
             return;
+        }
+
+        if (_transientFontSizeItem is { } previous)
+        {
+            if (previous.Content?.ToString() is { } previousKey) _fontSizeItemsByContent.Remove(previousKey);
+            FontSizeBox.Items.Remove(previous);
+            _transientFontSizeItem = null;
+        }
 
         var item = CreateEditorComboBoxItem(content, fontSize);
-        FontSizeBox.Items.Add(item);
+        var insertAt = 0;
+        while (insertAt < FontSizeBox.Items.Count
+               && FontSizeBox.Items[insertAt] is ComboBoxItem { Tag: double existing }
+               && existing < fontSize)
+        {
+            insertAt++;
+        }
+        FontSizeBox.Items.Insert(insertAt, item);
         _fontSizeItemsByContent[content] = item;
+        _transientFontSizeItem = item;
         FontSizeBox.SelectedItem = item;
     }
 

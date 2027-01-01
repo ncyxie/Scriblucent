@@ -42,6 +42,7 @@ namespace Scriblucent
             new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, ComboBoxItem> _fontSizeItemsByContent =
             new(StringComparer.Ordinal);
+        private ComboBoxItem? _transientFontSizeItem;
         private string? _lastFontButtonTooltip;
         private double _lineSpacingMultiplier = 1.0;
         private double _indentSize = DefaultIndentSize;

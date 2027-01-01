@@ -3,6 +3,8 @@ import type { Editor } from '@tiptap/core';
 import { noteOptions } from '../src/options';
 import { isSlashMenuOpen } from '../src/slashMenu';
 import { applyBlockType, blockTypeOf, runStyleEdit } from '../src/styles';
+import { currentFontSize } from '../src/keymap';
+import { toolbarState } from '../src/state';
 import { clipboardText } from '../src/text';
 import { doc, makeEditor, p, press, t } from './helpers';
 
@@ -67,6 +69,63 @@ describe('named styles', () => {
     runStyleEdit(editor, tr => applyBlockType(tr, 'heading3'));
     expect(editor.view.dom.firstElementChild?.tagName).toBe('H3');
     expect(editor.state.doc.firstChild!.firstChild!.marks.some(m => m.type.name === 'textStyle')).toBe(false);
+    // Switching back to Normal also clears any custom inline font size.
+    editor.commands.setTextSelection({ from: 1, to: 6 });
+    editor.commands.setFontSize('36px');
+    runStyleEdit(editor, tr => applyBlockType(tr, 'paragraph'));
+    expect(editor.view.dom.firstElementChild?.tagName).toBe('P');
+    expect(editor.state.doc.firstChild!.firstChild!.marks.some(m => m.type.name === 'textStyle')).toBe(false);
+  });
+
+  it('leaves inline formula font size marks untouched when converting a line to a heading', () => {
+    const previous = noteOptions.fontSize;
+    noteOptions.fontSize = 14;
+    try {
+      const editor = makeEditor(doc(
+        p(
+          { type: 'text', text: 'Area ', marks: [{ type: 'textStyle', attrs: { fontSize: '28px' } }] },
+          { type: 'mathInline', attrs: { latex: 'x^2' }, marks: [{ type: 'textStyle', attrs: { fontSize: '24px' } }] },
+        ),
+        p(t('Plain')),
+      ));
+      editor.commands.setTextSelection({ from: 1, to: 7 });
+      runStyleEdit(editor, tr => applyBlockType(tr, 'heading1'));
+      const heading = editor.state.doc.firstChild!;
+      expect(heading.type.name).toBe('heading');
+      expect(heading.child(0).marks.some(m => m.type.name === 'textStyle')).toBe(false);
+      expect(heading.child(1).marks.find(m => m.type.name === 'textStyle')?.attrs.fontSize).toBe('24px');
+      // Selecting an unstyled inline formula inside a heading reports the note's base size, not the heading scale.
+      const plainFormula = makeEditor(doc({
+        type: 'heading', attrs: { level: 1 },
+        content: [t('Area '), { type: 'mathInline', attrs: { latex: 'x^2' } }],
+      }));
+      plainFormula.commands.setNodeSelection(6);
+      expect(toolbarState(plainFormula).fontSize).toBe('14px');
+    } finally {
+      noteOptions.fontSize = previous;
+    }
+  });
+
+  it('reports the scaled heading font size in toolbar state and font-size stepping', () => {
+    const previous = noteOptions.fontSize;
+    noteOptions.fontSize = 14;
+    try {
+      const editor = makeEditor(doc(
+        { type: 'heading', attrs: { level: 1 }, content: [t('Big')] },
+        { type: 'heading', attrs: { level: 2 }, content: [t('Medium')] },
+        p(t('Body')),
+      ));
+      editor.commands.setTextSelection(2);
+      expect(toolbarState(editor).fontSize).toBe('22px');
+      expect(currentFontSize(editor)).toBe(22);
+      editor.commands.setTextSelection(7);
+      expect(toolbarState(editor).fontSize).toBe('19px');
+      expect(currentFontSize(editor)).toBe(19);
+      editor.commands.setTextSelection({ from: 1, to: editor.state.doc.content.size - 1 });
+      expect(toolbarState(editor).mixedFontSize).toBe(true);
+    } finally {
+      noteOptions.fontSize = previous;
+    }
   });
 
   it('wraps in a quote and takes it out again', () => {

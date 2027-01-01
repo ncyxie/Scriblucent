@@ -5,6 +5,7 @@ import { WordFontSizes, indentTabCount, noteOptions, sizeOf } from './options';
 import { changeBlocks, indentBlocks, wholeBlocksSelected } from './paragraphs';
 import { itemAt, listTab } from './lists';
 import { applyBlockType, runStyleEdit } from './styles';
+import { HeadingScale } from './textBlocks';
 
 /** Next size in Word's list above or below the current one, clamped to its ends. */
 export function steppedFontSize(current: number, direction: 1 | -1): number {
@@ -18,7 +19,13 @@ export function currentFontSize(editor: Editor): number {
     return sizeOf(selection.node.attrs.fontSize);
   if (selection instanceof NodeSelection && selection.node.type.name === 'mathInline')
     return sizeOf(selection.node.marks.find(mark => mark.type.name === 'textStyle')?.attrs.fontSize);
-  return sizeOf(editor.getAttributes('textStyle').fontSize);
+  const explicit = editor.getAttributes('textStyle').fontSize;
+  if (explicit) return sizeOf(explicit);
+  const { $from } = selection;
+  const block = $from.parent;
+  const scale = block.type.name === 'heading' ? (HeadingScale[block.attrs.level - 1] ?? 1)
+    : block.type.name === 'toggleTitle' && $from.depth > 1 && $from.node(-1).attrs.level > 0 ? (HeadingScale[$from.node(-1).attrs.level - 1] ?? 1) : 1;
+  return scale === 1 ? noteOptions.fontSize : Math.round(noteOptions.fontSize * scale);
 }
 
 export function setFontSize(editor: Editor, size: number) {

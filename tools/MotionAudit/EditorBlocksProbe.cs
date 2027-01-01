@@ -73,8 +73,11 @@ internal static partial class Program
             Pass("headings 4-6, callouts and KaTeX formulas open in the editor");
 
             // Switching an existing heading to another heading level updates its rendered tag and font size,
-            // and applying a heading overrides any custom inline font size on its text.
+            // reports the heading's scaled size in the toolbar, and overrides custom inline font size (and Normal resets it).
             Js("scriblucent.editor().commands.setTextSelection(2)");
+            Pump(150);
+            var h1ToolbarSize = ((ComboBoxItem?)editor.FontSizeBox.SelectedItem)?.Content?.ToString();
+            Require(h1ToolbarSize == "22", $"Heading 1 did not show scaled size 22 in FontSizeBox: {h1ToolbarSize}");
             var h1Size = double.Parse(Js("parseFloat(getComputedStyle(document.querySelector('.note-surface').firstElementChild).fontSize)"), System.Globalization.CultureInfo.InvariantCulture);
             editor.WebEditor!.Command(EditorCommand.SetBlockType, new JsonObject { ["value"] = "heading3" });
             Pump(200);
@@ -82,7 +85,15 @@ internal static partial class Program
             var h3Parts = JsonNode.Parse(afterH3)!.GetValue<string>().Split('|');
             Require(h3Parts[0] == "H3" && double.Parse(h3Parts[1], System.Globalization.CultureInfo.InvariantCulture) < h1Size - 1,
                 $"Switching Heading 1 to Heading 3 did not update the rendered heading: {afterH3} (was H1 {h1Size}px)");
+            var h3ToolbarSize = ((ComboBoxItem?)editor.FontSizeBox.SelectedItem)?.Content?.ToString();
+            Require(h3ToolbarSize == "16", $"Heading 3 did not show scaled size 16 in FontSizeBox: {h3ToolbarSize}");
             Js("scriblucent.editor().commands.setTextSelection({from:1,to:12})");
+            editor.WebEditor!.Command(EditorCommand.FontSize, new JsonObject { ["value"] = 36 });
+            Pump(150);
+            editor.WebEditor!.Command(EditorCommand.SetBlockType, new JsonObject { ["value"] = "paragraph" });
+            Pump(200);
+            var afterNormal = Js("(()=>{const el=document.querySelector('.note-surface').firstElementChild;return el.tagName+'|'+(el.querySelector('span[style*=\"font-size\"]')?.style.fontSize ?? '')})()");
+            Require(afterNormal == "\"P|\"", $"Switching to Normal did not clear custom inline font size: {afterNormal}");
             editor.WebEditor!.Command(EditorCommand.FontSize, new JsonObject { ["value"] = 36 });
             Pump(150);
             editor.WebEditor!.Command(EditorCommand.SetBlockType, new JsonObject { ["value"] = "heading1" });
@@ -91,7 +102,18 @@ internal static partial class Program
             var h1Parts = JsonNode.Parse(afterCustomToH1)!.GetValue<string>().Split('|');
             Require(h1Parts[0] == "H1" && h1Parts[1] == "" && Math.Abs(double.Parse(h1Parts[2], System.Globalization.CultureInfo.InvariantCulture) - h1Size) < 0.5,
                 $"Applying Heading 1 did not override custom inline font size: {afterCustomToH1} (expected H1 {h1Size}px)");
-            Pass("switching between heading levels updates the rendered heading tag and size and overrides custom font size");
+            // Turning a line containing text + inline formula into Heading 1 scales the text, not the inline formula.
+            var mathParaSize = double.Parse(Js("parseFloat(getComputedStyle(document.querySelector('.note-math-inline')).fontSize)"), System.Globalization.CultureInfo.InvariantCulture);
+            Js("(()=>{const e=scriblucent.editor();const m=document.querySelector('.note-math-inline');const pos=e.view.posAtDOM(m,0);e.commands.setTextSelection(pos);})()");
+            editor.WebEditor!.Command(EditorCommand.SetBlockType, new JsonObject { ["value"] = "heading1" });
+            Pump(200);
+            var mathInH1 = Js("(()=>{const m=document.querySelector('.note-math-inline');return [m.closest('h1')!==null,parseFloat(getComputedStyle(m).fontSize)].join('|')})()");
+            var mathH1Parts = JsonNode.Parse(mathInH1)!.GetValue<string>().Split('|');
+            Require(mathH1Parts[0] == "true" && Math.Abs(double.Parse(mathH1Parts[1], System.Globalization.CultureInfo.InvariantCulture) - mathParaSize) < 0.5,
+                $"An inline formula inside Heading 1 changed size with the heading: {mathInH1} (expected {mathParaSize}px)");
+            editor.WebEditor!.Command(EditorCommand.SetBlockType, new JsonObject { ["value"] = "paragraph" });
+            Pump(200);
+            Pass("switching between heading levels updates the rendered heading tag, toolbar size, and overrides custom font size without scaling inline formulas");
 
             // A formula typed as $...$ and one edited in place.
             Js("(()=>{const e=scriblucent.editor();e.commands.focus('end');for(const ch of '$a^2$'){const v=e.view,{from,to}=v.state.selection;if(!v.someProp('handleTextInput',f=>f(v,from,to,ch,()=>v.state.tr.insertText(ch,from,to))))v.dispatch(v.state.tr.insertText(ch,from,to));}})()");

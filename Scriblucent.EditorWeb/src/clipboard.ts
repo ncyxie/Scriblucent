@@ -24,8 +24,9 @@ export function selectionFragment(editor: Editor) {
     if (node.isText || node.type.name === 'image' || node.type.name === 'mathInline') {
       const style = node.marks.find(m => m.type.name === 'textStyle');
       const code=node.marks.some(m=>m.type.name==='code');
+      const base = node.type.name === 'mathInline' ? noteOptions.fontSize : size;
       const attrs = { ...style?.attrs, fontFamily: style?.attrs.fontFamily ?? (code?'Consolas':noteOptions.fontFamily),
-        fontSize: style?.attrs.fontSize ?? `${size*(code ? .93 : 1)}px` };
+        fontSize: style?.attrs.fontSize ?? `${base*(code ? .93 : 1)}px` };
       return node.mark(editor.schema.marks.textStyle.create(attrs).addToSet(node.marks));
     }
     return node.copy(Fragment.fromArray(Array.from({ length: node.childCount }, (_, i) => inherit(node.child(i),size))));
